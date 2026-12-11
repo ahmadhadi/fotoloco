@@ -570,12 +570,13 @@ footer a,footer button{color:var(--chalk);background:none;border:0;padding:0;cur
       <fieldset>
       <label class="check"><input type="checkbox" id="stDate"> Show the date taken</label>
       <label class="check"><input type="checkbox" id="stTime"> Include the time</label>
+      <label class="check"><input type="checkbox" id="stFile"> Use the file's date when a photo has no camera date</label>
       <label class="check"><input type="checkbox" id="stLoc"> Show the location</label>
       <div class="field"><label class="lbl" for="stFmt">Date format</label><select id="stFmt">
         <option value="long">12 Nov 2026</option><option value="dmy">12/11/2026</option><option value="mdy">11/12/2026</option><option value="iso">2026-11-12</option><option value="film">'26 11 12 (film camera)</option><option value="ar">١٢ نوفمبر ٢٠٢٦</option></select></div>
       <div class="field"><label class="lbl" for="stStyle">Look</label><select id="stStyle"><option value="film">Film camera</option><option value="clean">Clean</option><option value="label">Label</option></select></div>
       <div class="field"><label class="lbl" for="stPos">Position</label><select id="stPos"><option value="br">Bottom right</option><option value="bl">Bottom left</option><option value="bc">Bottom centre</option><option value="tr">Top right</option><option value="tl">Top left</option></select></div>
-      <div class="field"><div class="rangehead"><label class="lbl" for="stSize">Size</label><output id="stSizeOut"></output></div><input type="range" id="stSize" min="1.5" max="6" step="0.1"></div>
+      <div class="field"><div class="rangehead"><label class="lbl" for="stSize">Size</label><output id="stSizeOut"></output></div><input type="range" id="stSize" min="2" max="14" step="0.5"></div>
       <div class="field"><label class="lbl" for="stColor">Colour</label><span><input type="color" id="stColor"> <label class="check" style="display:inline-flex"><input type="checkbox" id="stAuto"> Automatic</label></span></div>
       <p class="hint" id="stInfo"></p>
       <div class="row two"><button class="btn small" type="button" id="stLookup">Look up place names</button><select id="stLang" aria-label="Language for place names"><option value="en">English</option><option value="ar">العربية</option></select></div>
@@ -768,7 +769,7 @@ footer a,footer button{color:var(--chalk);background:none;border:0;padding:0;cur
       </details>
     </section>
     <footer>
-      <span>FotoLoco v1.12</span>
+      <span>FotoLoco v1.12.1</span>
       <button type="button" id="bHow">How it works</button>
       <span>Runs in your browser. Your photos never leave your device.</span>
       <span>Layout ideas from <a href="https://github.com/EddyXorb/fotobuch" target="_blank" rel="noopener">fotobuch</a></span>
@@ -1264,7 +1265,7 @@ const S={
        palette:["#8d6b4a","#263a2f","#6b4b3a","#3f5e60"],
        look:{bw:false,contrast:0,grain:0},
        showTitle:true,coverShape:null,
-       stamp:{date:false,time:true,loc:false,fmt:"long",style:"film",pos:"br",size:2.6,color:null,lang:"en"}}
+       stamp:{date:false,time:true,loc:false,fmt:"long",style:"film",pos:"br",size:2.6,rel:5.5,color:null,lang:"en",fileDate:true}}
 };
 let uid=0, seedCtr=1;
 const newSeed=()=>(Date.now()+(seedCtr++)*7919)>>>0;
@@ -3279,19 +3280,40 @@ loadUserShapes();
 /* ───── date & place: EXIF ─────
    Reads only the first 256 KB of a JPEG: the capture date (DateTimeOriginal) and GPS position. */
 async function readExif(file){
+  let out=null;
   try{
-    if(!/jpe?g$/i.test(file.type)&&!/\.jpe?g$/i.test(file.name)) return null;
-    const v=new DataView(await file.slice(0,262144).arrayBuffer());
-    if(v.getUint16(0)!==0xFFD8) return null;
-    let o=2;
-    while(o+10<v.byteLength){
-      const m=v.getUint16(o); if((m&0xFF00)!==0xFF00) break;
-      const len=v.getUint16(o+2);
-      if(m===0xFFE1&&v.getUint32(o+4)===0x45786966) return parseTiff(v,o+10);
-      if(m===0xFFDA) break; o+=2+len;
+    const buf=await file.slice(0,2097152).arrayBuffer(), v=new DataView(buf), n=v.byteLength;
+    const tiffAt=o=>{try{const r=parseTiff(v,o);return r&&(r.taken||r.gps)?r:null}catch(e){return null}};
+    if(n>4&&v.getUint16(0)===0xFFD8){                                   // JPEG: walk the markers
+      let o=2;
+      while(o+10<n){
+        const m=v.getUint16(o); if((m&0xFF00)!==0xFF00) break;
+        const len=v.getUint16(o+2);
+        if(m===0xFFE1&&v.getUint32(o+4)===0x45786966){out=tiffAt(o+10);if(out)break}
+        if(m===0xFFDA) break; o+=2+len;
+      }
+    } else if(n>16&&v.getUint32(0)===0x89504E47){                       // PNG: eXIf chunk
+      let o=8;
+      while(o+12<n){const len=v.getUint32(o), typ=v.getUint32(o+4);
+        if(typ===0x65584966){out=tiffAt(v.getUint32(o+8)===0x45786966?o+14:o+8);break}
+        if(typ===0x49454E44) break; o+=12+len}
+    } else if(n>16&&v.getUint32(0)===0x52494646&&v.getUint32(8)===0x57454250){   // WebP: EXIF chunk
+      let o=12;
+      while(o+8<n){const typ=v.getUint32(o), len=v.getUint32(o+4,true);
+        if(typ===0x45584946){out=tiffAt(v.getUint32(o+8)===0x45786966?o+14:o+8);break}
+        o+=8+len+(len&1)}
+    }
+    if(!out){                                                          // anywhere else: an EXIF block by its signature
+      const u=new Uint8Array(buf);
+      for(let i=0;i+14<n&&!out;i++) if(u[i]===0x45&&u[i+1]===0x78&&u[i+2]===0x69&&u[i+3]===0x66&&u[i+4]===0&&u[i+5]===0&&((u[i+6]===0x49&&u[i+7]===0x49)||(u[i+6]===0x4D&&u[i+7]===0x4D))) out=tiffAt(i+6);
+    }
+    if(!out||!out.taken){                                               // XMP (edited and exported photos)
+      const txt=new TextDecoder("latin1").decode(new Uint8Array(buf,0,Math.min(n,1048576)));
+      const mx=txt.match(/(?:exif:DateTimeOriginal|xmp:CreateDate|photoshop:DateCreated)\s*(?:=\s*["']|>)\s*(\d{4})-(\d\d)-(\d\d)(?:T(\d\d):(\d\d)(?::(\d\d))?)?/);
+      if(mx&&+mx[1]>1900) out={...(out||{gps:null}),taken:`${mx[1]}-${mx[2]}-${mx[3]}T${mx[4]||"00"}:${mx[5]||"00"}:${mx[6]||"00"}`};
     }
   }catch(e){}
-  return null;
+  return out;
 }
 function parseTiff(v,t){
   const le=v.getUint16(t)===0x4949, u16=o=>v.getUint16(o,le), u32=o=>v.getUint32(o,le);
@@ -3316,7 +3338,11 @@ function parseTiff(v,t){
   }
   return {taken,gps};
 }
-const STAMP_DEF={date:false,time:true,loc:false,fmt:"long",style:"film",pos:"br",size:2.6,color:null,lang:"en"};
+const STAMP_DEF={date:false,time:true,loc:false,fmt:"long",style:"film",pos:"br",size:2.6,rel:5.5,color:null,lang:"en",fileDate:true};
+function fileStamp(file){if(!file||!file.lastModified)return null;const d=new Date(file.lastModified),p2=n=>String(n).padStart(2,"0");
+  return d.getFullYear()>1990?`${d.getFullYear()}-${p2(d.getMonth()+1)}-${p2(d.getDate())}T${p2(d.getHours())}:${p2(d.getMinutes())}:00`:null}
+/* the date a photo shows: the camera's, else (if allowed) the file's */
+const takenOf=p=>p&&(p.taken||(stampCfg().fileDate?p.fileDate:null))||null;
 const stampCfg=()=>({...STAMP_DEF,...(S.cfg.stamp||{})});
 const monoStack=()=>(getComputedStyle(document.documentElement).getPropertyValue("--mono")||"monospace").trim();
 function parseTaken(t){const m=String(t||"").match(/^(\d{4})-(\d\d)-(\d\d)(?:T(\d\d):(\d\d))?/);return m?{y:+m[1],mo:+m[2],d:+m[3],h:+(m[4]||0),mi:+(m[5]||0),hasT:!!m[4]}:null}
@@ -3339,18 +3365,18 @@ function stampLines(p){
   const c=stampCfg(); if(!p||p.kind||p.stampHide||(!c.date&&!c.loc)) return null;
   const out=[];
   if(c.loc){const L=placeOf(p);if(L)out.push(L)}
-  if(c.date&&p.taken){const d=fmtTaken(p.taken,c.fmt,c.time);if(d)out.push(d)}
+  const t=takenOf(p); if(c.date&&t){const d=fmtTaken(t,c.fmt,c.time);if(d)out.push(d)}
   return out.length?out:null;
 }
-function stampLook(){
-  const c=stampCfg(), film=c.style==="film";
-  return {c,fs:c.size,lh:c.size*1.22,color:c.color||(film?"#ff9a2e":"#ffffff"),font:rtl=>film?monoStack():capStack(rtl),w:film?700:c.style==="label"?600:500,ls:film?.06:.01,film,label:c.style==="label"};
+function stampLook(w,h){
+  const c=stampCfg(), film=c.style==="film", fs=Math.max(1.8,Math.min(w||60,h||60)*c.rel/100);
+  return {c,fs,lh:fs*1.22,color:c.color||(film?"#ff9a2e":"#ffffff"),font:rtl=>film?monoStack():capStack(rtl),w:film?700:c.style==="label"?600:500,ls:film?.06:.01,film,label:c.style==="label"};
 }
 /* where the stamp sits in a frame w×h (mm): padding grows for round masks so the text stays on the picture */
 function stampPad(p,w,h,fs){const round=p.crop&&["circle","oval","arch","hex"].includes(p.crop.shape);return Math.max(fs*.9,1.6)+(round?Math.min(w,h)*.16:0)}
 function stampHTML(p,r){
   const L=stampLines(p); if(!L) return "";
-  const K=stampLook(), c=K.c, cw=S.cfg.w, cq=v=>(v/cw*100).toFixed(4)+"cqw", pad=stampPad(p,r.w,r.h,K.fs);
+  const K=stampLook(r.w,r.h), c=K.c, cw=S.cfg.w, cq=v=>(v/cw*100).toFixed(4)+"cqw", pad=stampPad(p,r.w,r.h,K.fs);
   const pos=c.pos, ta=pos[1]==="r"?"right":pos[1]==="l"?"left":"center";
   let place=pos[0]==="t"?`top:${cq(pad)};`:`bottom:${cq(pad)};`;
   place+=pos[1]==="r"?`right:${cq(pad)};`:pos[1]==="l"?`left:${cq(pad)};`:`left:50%;transform:translateX(-50%);`;
@@ -3361,7 +3387,7 @@ function stampHTML(p,r){
 }
 function drawStamp(cx,p,X,Y,wMm,hMm,k){
   const L=stampLines(p); if(!L) return;
-  const K=stampLook(), c=K.c, fs=K.fs*k, lh=K.lh*k, pad=stampPad(p,wMm,hMm,K.fs)*k, RW=wMm*k, RH=hMm*k;
+  const K=stampLook(wMm,hMm), c=K.c, fs=K.fs*k, lh=K.lh*k, pad=stampPad(p,wMm,hMm,K.fs)*k, RW=wMm*k, RH=hMm*k;
   cx.save(); cx.textBaseline="alphabetic";
   const widths=L.map(t=>{cx.font=`${K.w} ${fs}px ${K.font(isRTL(t))}`;setLS(cx,K.ls*fs);return cx.measureText(t).width});
   const bp=K.label?K.fs*.45*k:0, bpy=K.label?K.fs*.3*k:0, bw=Math.max(...widths)+2*bp, bh=L.length*lh+2*bpy;
@@ -3380,29 +3406,38 @@ function drawStamp(cx,p,X,Y,wMm,hMm,k){
 }
 function stampRowHTML(p){
   const c=stampCfg(), off=!c.date&&!c.loc;
-  return `<div class="row2"><span class="lbl">Taken</span><input type="datetime-local" id="psWhen" step="60" value="${esc((p.taken||"").slice(0,16))}" aria-label="Date and time taken">
+  return `<div class="row2"><span class="lbl">Taken</span><input type="datetime-local" id="psWhen" step="60" value="${esc((takenOf(p)||"").slice(0,16))}" aria-label="Date and time taken">
     <span class="lbl">Place</span><input id="psPlace" class="pgin wide" dir="auto" maxlength="80" value="${esc(p.place||"")}" placeholder="${esc(p.gps?fmtGPS(p.gps):"Type a place")}" aria-label="Place">
     <label class="lbl"><input type="checkbox" id="psHide"${p.stampHide?" checked":""}> Hide on this photo</label>
-    <span class="note" style="flex-basis:auto">${p.taken?"":"No capture date in this photo · "}${p.gps?"GPS "+p.gps.lat.toFixed(4)+", "+p.gps.lon.toFixed(4):"No GPS in this photo"}${off?" · Turn the stamps on in Photos › Date and place":""}</span></div>`;
+    <span class="note" style="flex-basis:auto">${p.taken?"":p.fileDate?"No camera date: using the file's date · ":"No capture date in this photo · "}${p.gps?"GPS "+p.gps.lat.toFixed(4)+", "+p.gps.lon.toFixed(4):"No GPS in this photo"}${off?" · Turn the stamps on in Photos › Date and place":""}</span></div>`;
 }
 function syncStampForm(){
   const c=stampCfg(), set=(id,k,v)=>{const e=$(id);if(e)e[k]=v};
-  set("#stDate","checked",c.date); set("#stTime","checked",c.time); set("#stLoc","checked",c.loc);
-  set("#stFmt","value",c.fmt); set("#stStyle","value",c.style); set("#stPos","value",c.pos); set("#stSize","value",c.size);
+  set("#stDate","checked",c.date); set("#stTime","checked",c.time); set("#stLoc","checked",c.loc); set("#stFile","checked",c.fileDate);
+  renderStampInfo();
+  set("#stFmt","value",c.fmt); set("#stStyle","value",c.style); set("#stPos","value",c.pos); set("#stSize","value",c.rel);
   set("#stColor","value",stampLook().color); set("#stAuto","checked",!c.color); set("#stLang","value",c.lang);
-  const o=$("#stSizeOut"); if(o) o.textContent=fmt(c.size)+" mm";
+  const o=$("#stSizeOut"); if(o) o.textContent=fmt(c.rel)+"% of the photo";
 }
 function renderStampInfo(){
   const el=$("#stInfo"); if(!el) return;
-  const ps=[...S.photos.values()].filter(p=>!p.kind), d=ps.filter(p=>p.taken).length, g=ps.filter(p=>p.gps).length, pl=ps.filter(p=>p.place).length;
-  el.textContent=ps.length?`${d} of ${ps.length} photos have a capture date · ${g} have GPS${pl?` · ${pl} have a place name`:""}.`:"";
+  const c=stampCfg(), ps=[...S.photos.values()].filter(p=>!p.kind), d=ps.filter(p=>p.taken).length, f=ps.filter(p=>!p.taken&&p.fileDate).length,
+        g=ps.filter(p=>p.gps).length, pl=ps.filter(p=>p.place).length, none=ps.length-d-(c.fileDate?f:0);
+  if(!ps.length){el.textContent="";return}
+  let t=`${d} of ${ps.length} photos have a camera date`;
+  if(f) t+=c.fileDate?` · ${f} use the file's date instead`:` · ${f} have only a file date (turned off)`;
+  t+=` · ${g} have GPS${pl?` · ${pl} have a place name`:""}.`;
+  if(c.date&&none===ps.length) t+=" None of the photos has a date, so nothing shows. Photos sent through WhatsApp or other chat apps, screenshots and some edited exports lose their camera data. You can type a date for any photo: select it and click Date & place.";
+  else if(c.date&&none>0) t+=` ${none} photo${none===1?" has":"s have"} no date and show${none===1?"s":""} no stamp.`;
+  if(c.loc&&!g&&!pl) t+=" No photo has a location: type one for a photo in Date & place.";
+  el.textContent=t; el.style.color=(c.date&&none===ps.length)||(c.loc&&!g&&!pl)?"var(--flag)":"";
 }
 let stSnap=null;
 function stampSet(key,v,live){if(stSnap!==key){snap(true);stSnap=key}S.cfg.stamp={...stampCfg(),[key]:v};if(live){renderBook();scheduleStrip()}else{stSnap=null;syncStampForm();render()}}
-[["#stDate","date"],["#stTime","time"],["#stLoc","loc"]].forEach(([id,k])=>$(id).addEventListener("change",e=>stampSet(k,e.target.checked)));
+[["#stDate","date"],["#stTime","time"],["#stLoc","loc"],["#stFile","fileDate"]].forEach(([id,k])=>$(id).addEventListener("change",e=>stampSet(k,e.target.checked)));
 [["#stFmt","fmt"],["#stStyle","style"],["#stPos","pos"],["#stLang","lang"]].forEach(([id,k])=>$(id).addEventListener("change",e=>stampSet(k,e.target.value)));
-$("#stSize").addEventListener("input",e=>{stampSet("size",+e.target.value,true);$("#stSizeOut").textContent=fmt(+e.target.value)+" mm"});
-$("#stSize").addEventListener("change",e=>stampSet("size",+e.target.value));
+$("#stSize").addEventListener("input",e=>{stampSet("rel",+e.target.value,true);$("#stSizeOut").textContent=fmt(+e.target.value)+"% of the photo"});
+$("#stSize").addEventListener("change",e=>stampSet("rel",+e.target.value));
 $("#stColor").addEventListener("input",e=>{stampSet("color",e.target.value,true);$("#stAuto").checked=false});
 $("#stColor").addEventListener("change",e=>stampSet("color",e.target.value));
 $("#stAuto").addEventListener("change",e=>stampSet("color",e.target.checked?null:$("#stColor").value));
@@ -3532,7 +3567,7 @@ function layGeom(pg,id){
 }
 /* {month} {year} {date} {place} {chapter} {book} come from the photos on the page */
 function pageFacts(pg){
-  const ps=pg.ids.map(id=>S.photos.get(id)).filter(p=>p&&!p.kind), t=(ps.find(p=>p.taken)||{}).taken, D=parseTaken(t), pl=ps.find(p=>placeOf(p));
+  const ps=pg.ids.map(id=>S.photos.get(id)).filter(p=>p&&!p.kind), t=takenOf(ps.find(p=>takenOf(p))), D=parseTaken(t), pl=ps.find(p=>placeOf(p));
   const g=pg.chapter||(ps[0]&&ps[0].group)||"";
   return {month:D?new Date(D.y,D.mo-1,1).toLocaleString("en-GB",{month:"long"}):"Month",year:D?String(D.y):String(new Date().getFullYear()),
     date:D?fmtTaken(t,"long",false):"Date",place:pl?placeOf(pl):"Place",chapter:chapterLabel(g)||"Chapter",book:S.cfg.titleText||"Photobook"};
@@ -3727,6 +3762,7 @@ function layToolbarHTML(pi){
     <span class="lbl">Page</span><input id="layBg" type="color" value="${lay.bg||S.cfg.paper}" title="Page colour" aria-label="Page colour">${lay.bg?`<button class="btn small" type="button" data-lt="bgauto" title="Back to the paper colour">Paper</button>`:""}
     <span class="lbl">Photos</span><select id="layTint" aria-label="Photo colour"><option value=""${!tint?" selected":""}>Natural</option><option value="bw"${tint==="bw"?" selected":""}>Black &amp; white</option><option value="tint"${tint==="tint"?" selected":""}>Tinted</option></select>${tint==="tint"?`<input id="layTintC" type="color" value="${lay.tint}" aria-label="Tint colour" title="Tint colour">`:""}
     <span class="lbl">Fonts</span><select id="layHf" aria-label="Font for titles" title="Font for titles">${fontOptions(lay.hf,"en")}</select><select id="layBf" aria-label="Font for text" title="Font for text">${fontOptions(lay.bf,"en")}</select>
+    <button class="ib" type="button" data-lt="stamps" aria-pressed="${!!(stampCfg().date||stampCfg().loc)}" title="Date and place on the photos (all pages)"><span>Date &amp; place</span></button>
     ${G.flows.length?`<button class="ib" type="button" data-lt="rules" aria-pressed="${!!lay.rules}" title="Thin rules between the columns"><span>Rules</span></button><button class="ib" type="button" data-lt="drop" aria-pressed="${!!lay.drop}" title="A large first letter"><span>Drop cap</span></button>`:""}`;
 }
 const ROLE_NAME={title:"Title",sub:"Subtitle",kicker:"Small line",meta:"Details",body:"Text"};
@@ -3768,7 +3804,12 @@ $("#insp").addEventListener("change",e=>{
 });
 $("#insp").addEventListener("click",e=>{
   const b=e.target.closest("[data-lt]"); if(!b||S.selPage==null) return; const pg=S.pages[S.selPage]; if(!pg||!pg.lay) return;
-  snap(); const k=b.dataset.lt;
+  const k=b.dataset.lt;
+  if(k==="stamps"){const c=stampCfg(),on=!(c.date||c.loc);snap(true);S.cfg.stamp={...c,date:on,loc:on};syncStampForm();render();
+    const ps=pg.ids.map(id=>S.photos.get(id)).filter(p=>p&&!p.kind);
+    if(on&&ps.length&&!ps.some(p=>stampLines(p))){busy("No date or place in these photos","Select a photo and click Date & place to type one.",0);setTimeout(()=>busy(null),3200)}
+    return}
+  snap();
   if(k==="bgauto") pg.lay.bg=null; else pg.lay[k]=!layOf(pg)[k];
   render();
 });
@@ -4316,7 +4357,7 @@ async function loadOne({file,group}){
     const cx=cv.getContext("2d"); cx.imageSmoothingQuality="high"; cx.drawImage(img,0,0,cv.width,cv.height);
     const blob=await new Promise(r=>cv.toBlob(r,"image/jpeg",.85));
     const id="p"+(++uid), ex=await readExif(file);
-    S.photos.set(id,{id,name:file.name,group,w,h,r:w/h,thumb:URL.createObjectURL(blob),file,weight:1,taken:ex&&ex.taken||null,gps:ex&&ex.gps||null});
+    S.photos.set(id,{id,name:file.name,group,w,h,r:w/h,thumb:URL.createObjectURL(blob),file,weight:1,taken:ex&&ex.taken||null,gps:ex&&ex.gps||null,fileDate:fileStamp(file)});
   } finally {URL.revokeObjectURL(url)}
 }
 
