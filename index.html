@@ -139,6 +139,22 @@ body{display:grid;grid-template-rows:auto minmax(0,1fr);overflow:hidden}
 .palette{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
 .chap{position:absolute;inset:0}
 .tplb{position:absolute;pointer-events:none}
+.lslot{position:absolute;pointer-events:none}
+.lfld{position:absolute;left:0}
+.lempty{position:absolute;display:flex;align-items:center;justify-content:center;background:rgba(128,128,128,.16);border:1px dashed rgba(128,128,128,.55);color:rgba(110,110,110,.95);font:500 max(8px,1.1cqw)/1.2 var(--mono);pointer-events:none;text-align:center}
+.tint{position:absolute;inset:0;mix-blend-mode:color;pointer-events:none}
+.stamp{position:absolute;pointer-events:none;white-space:pre;z-index:2;line-height:1.22}
+.stamp.label{background:rgba(0,0,0,.55)}
+.lgh{margin:14px 0 6px;font-size:12px;font-weight:600;color:var(--mute)}
+.lcards{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.lcard{display:flex;flex-direction:column;gap:4px;padding:5px;border:1px solid var(--line);background:var(--ink-3);color:var(--chalk);cursor:pointer;font:inherit;font-size:11px;text-align:start;line-height:1.25}
+.lcard:hover{border-color:var(--mute)}
+.lcard[aria-pressed=true]{outline:2px solid var(--sel);outline-offset:-1px}
+.lcard svg{width:100%;height:auto;display:block;background:#f4f2ec}
+.lcard small{color:var(--mute);font-size:10px}
+.ctx textarea.lin{min-width:220px;width:min(560px,90%);min-height:4.6em;font:12px/1.4 var(--mono);padding:4px 6px;border:1px solid #bbb;resize:vertical}
+.ctx .lfl{display:inline-flex;align-items:center;gap:5px;font-size:11px;color:#555}
+.ctx .lfl input.pgin{width:170px}
 .brush{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .shbox{position:absolute;pointer-events:none;overflow:hidden}
 .shp{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none;overflow:hidden}
@@ -550,6 +566,21 @@ footer a,footer button{color:var(--chalk);background:none;border:0;padding:0;cur
       <div class="pool" id="pool" aria-label="Unused photos"></div>
       <p class="hint">Drag a frame here to pull it from the book. Drag it onto a page to put it back, or tap it to add it to the selected page.</p>
     </fieldset>
+      <h3 class="fh">Date and place on photos</h3>
+      <fieldset>
+      <label class="check"><input type="checkbox" id="stDate"> Show the date taken</label>
+      <label class="check"><input type="checkbox" id="stTime"> Include the time</label>
+      <label class="check"><input type="checkbox" id="stLoc"> Show the location</label>
+      <div class="field"><label class="lbl" for="stFmt">Date format</label><select id="stFmt">
+        <option value="long">12 Nov 2026</option><option value="dmy">12/11/2026</option><option value="mdy">11/12/2026</option><option value="iso">2026-11-12</option><option value="film">'26 11 12 (film camera)</option><option value="ar">١٢ نوفمبر ٢٠٢٦</option></select></div>
+      <div class="field"><label class="lbl" for="stStyle">Look</label><select id="stStyle"><option value="film">Film camera</option><option value="clean">Clean</option><option value="label">Label</option></select></div>
+      <div class="field"><label class="lbl" for="stPos">Position</label><select id="stPos"><option value="br">Bottom right</option><option value="bl">Bottom left</option><option value="bc">Bottom centre</option><option value="tr">Top right</option><option value="tl">Top left</option></select></div>
+      <div class="field"><div class="rangehead"><label class="lbl" for="stSize">Size</label><output id="stSizeOut"></output></div><input type="range" id="stSize" min="1.5" max="6" step="0.1"></div>
+      <div class="field"><label class="lbl" for="stColor">Colour</label><span><input type="color" id="stColor"> <label class="check" style="display:inline-flex"><input type="checkbox" id="stAuto"> Automatic</label></span></div>
+      <p class="hint" id="stInfo"></p>
+      <div class="row two"><button class="btn small" type="button" id="stLookup">Look up place names</button><select id="stLang" aria-label="Language for place names"><option value="en">English</option><option value="ar">العربية</option></select></div>
+      <p class="hint">The date and location come from each photo's camera data (EXIF). Without a lookup the location shows as coordinates. Look up place names sends only the coordinates to BigDataCloud, never the photos. You can fix the date or type a place for any photo: select it and click Date &amp; place.</p>
+      </fieldset>
     </section>
     <section class="fp" data-panel="text" aria-label="Text" hidden>
       <div class="fph"><h2>Text</h2><button class="fpx" type="button" data-closepanel aria-label="Close panel">×</button></div>
@@ -559,6 +590,7 @@ footer a,footer button{color:var(--chalk);background:none;border:0;padding:0;cur
         <button type="button" class="pre s" data-preset="sub">Add a subheading</button>
         <button type="button" class="pre b" data-preset="body">Add a little bit of body text</button>
       </div>
+      <button class="btn" type="button" id="bNewsPage" style="width:100%;margin-top:8px">Add a headline page</button>
       <p class="hint">Text boxes land on the page you're viewing and sit in the photo grid. Double-click any text to edit it on the page.</p>
       <h3 class="fh">Cover text</h3>
       <div class="row two"><button class="btn small" type="button" data-cover-edit="@title">Edit title</button><button class="btn small" type="button" data-cover-edit="@sub">Edit subtitle</button></div>
@@ -686,6 +718,10 @@ footer a,footer button{color:var(--chalk);background:none;border:0;padding:0;cur
       <div class="fph"><h2>Templates</h2><button class="fpx" type="button" data-closepanel aria-label="Close panel">×</button></div>
       <p class="hint">A template sets the page size, fonts, cover and the rhythm of the pages, then lays out the whole book again. Undo brings back what you had.</p>
       <div class="tcards" id="tplCards"></div>
+      <h3 class="fh">Page templates</h3>
+      <p class="hint">Set up single pages: collages, posters and headline pages. Photo slots and text sit on the book's margins and gaps, so every template matches the rest of the book. Click one to use it on the page you're viewing.</p>
+      <label class="check"><input type="checkbox" id="layNew"> Add it as a new page after the one you're viewing</label>
+      <div id="layCards"></div>
       <div id="walkOpts" class="tsub" hidden>
         <h3 class="fh">Walk photobook</h3>
         <span class="lbl">Chapter colours</span>
@@ -732,7 +768,7 @@ footer a,footer button{color:var(--chalk);background:none;border:0;padding:0;cur
       </details>
     </section>
     <footer>
-      <span>FotoLoco v1.11</span>
+      <span>FotoLoco v1.12</span>
       <button type="button" id="bHow">How it works</button>
       <span>Runs in your browser. Your photos never leave your device.</span>
       <span>Layout ideas from <a href="https://github.com/EddyXorb/fotobuch" target="_blank" rel="noopener">fotobuch</a></span>
@@ -1215,7 +1251,7 @@ const SHAPES=[["3","Wide 3:1"],["2","Banner 2:1"],["1.5","Landscape 3:2"],["1","
 const S={
   photos:new Map(), pages:[], pool:[], sel:null, sample:true, undo:[], redo:[], textEdit:null, panel:"photos", myFonts:[], groupOrder:[], closed:new Set(), cropEdit:null,
   view:"spreads", lastView:"spreads", zoom:100, cur:0, strip:true, selText:null, spacingOpen:false,
-  selPage:null, chapters:{}, poems:[], userShapes:{}, shapePick:"dots", shapeTgt:null, shapeOpen:false, shapeMsg:"",
+  selPage:null, chapters:{}, poems:[], userShapes:{}, shapePick:"dots", shapeTgt:null, shapeOpen:false, shapeMsg:"", stampOpen:false,
   cfg:{w:297,h:210,bleed:3,margin:10,gap:3,dpi:300,min:1,max:6,target:3.5,paper:"#ffffff",
        even:true,guides:false,title:true,titleText:"Sample Roll",subText:"Test frames · 2026",
        fEn:"Oswald",fAr:"Cairo",fW:700,capPt:9,
@@ -1227,14 +1263,15 @@ const S={
        tpl:"classic",coverStyle:"classic",coverBg:"#d6e1de",header:false,
        palette:["#8d6b4a","#263a2f","#6b4b3a","#3f5e60"],
        look:{bw:false,contrast:0,grain:0},
-       showTitle:true,coverShape:null}
+       showTitle:true,coverShape:null,
+       stamp:{date:false,time:true,loc:false,fmt:"long",style:"film",pos:"br",size:2.6,color:null,lang:"en"}}
 };
 let uid=0, seedCtr=1;
 const newSeed=()=>(Date.now()+(seedCtr++)*7919)>>>0;
 const newPage=(ids,extra={})=>({ids,seed:newSeed(),rects:[],caption:"",pins:{},tree:null,style:"auto",...extra});
 /* page styles: auto = the layout solver; the rest are fixed layouts used by the templates */
 const NOPHOTO=new Set(["chapter","poem","blank"]), SINGLE=new Set(["bleed","inset","spread"]);
-const PAGE_STYLES=[["auto","Auto grid"],["bleed","Full bleed"],["inset","Centred photo"],["spread","Spread across two pages"],["chapter","Chapter opener"],["poem","Poem / text line"],["blank","Blank"]];
+const PAGE_STYLES=[["auto","Auto grid"],["layout","Page template"],["bleed","Full bleed"],["inset","Centred photo"],["spread","Spread across two pages"],["chapter","Chapter opener"],["poem","Poem / text line"],["blank","Blank"]];
 const isText=id=>S.photos.get(id)?.kind==="text";
 const isItem=id=>!!S.photos.get(id)?.kind;          // text boxes and shapes: anything that isn't a photo
 
@@ -1386,6 +1423,11 @@ function rebuildAuto(){
 function styledRects(pg){
   const st=pg.style||"auto"; if(st==="auto") return false;
   const c=S.cfg, b=c.bleed;
+  if(st==="layout"){
+    const G=layGeom(pg);
+    pg.rects=pg.ids.slice(0,G.photos.length).map((id,i)=>{const sl=G.photos[i];return {id,x:sl.x,y:sl.y,w:sl.w,h:sl.h,fit:S.photos.get(id)?.kind?undefined:"cover"}});
+    pg.tree=null; return true;
+  }
   if(NOPHOTO.has(st)){ if(pg.ids.length){pg.style="auto";return false} pg.rects=[];pg.tree=null;return true }
   if(pg.ids.length!==1||isItem(pg.ids[0])){pg.style="auto";return false}
   const id=pg.ids[0], p=S.photos.get(id);
@@ -1409,7 +1451,7 @@ function relayoutAll(){S.pages.forEach(pg=>relayout(pg))}
 /* ───── undo ───── */
 function stateNow(withCfg=false){
   return JSON.stringify({
-    pages:S.pages.map(p=>({ids:p.ids,seed:p.seed,caption:p.caption||"",pins:p.pins||{},tree:p.tree,style:p.style||"auto",inset:p.inset,bgShape:p.bgShape||null,title:p.title,sub:p.sub,bg:p.bg,text:p.text,chapter:p.chapter})),pool:S.pool,
+    pages:S.pages.map(p=>({ids:p.ids,seed:p.seed,caption:p.caption||"",pins:p.pins||{},tree:p.tree,style:p.style||"auto",inset:p.inset,bgShape:p.bgShape||null,lay:p.lay,title:p.title,sub:p.sub,bg:p.bg,text:p.text,chapter:p.chapter})),pool:S.pool,
     cfg:withCfg?S.cfg:undefined,
     w:[...S.photos.values()].filter(p=>!p.kind).map(p=>[p.id,p.weight,p.rot||0,p.crop?{...p.crop}:null]),
     texts:[...S.photos.values()].filter(p=>p.kind).map(p=>JSON.parse(JSON.stringify(p))),groupOrder:S.groupOrder});
@@ -1435,7 +1477,7 @@ function locate(id){
   for(let i=0;i<S.pages.length;i++){const k=S.pages[i].ids.indexOf(id);if(k>=0)return{p:i,k}}
   const k=S.pool.indexOf(id); return k>=0?{pool:true,k}:null;
 }
-function cleanEmpty(){S.pages=S.pages.filter(p=>p.ids.length||NOPHOTO.has(p.style))}
+function cleanEmpty(){S.pages=S.pages.filter(p=>p.ids.length||NOPHOTO.has(p.style)||p.style==="layout")}
 function swap(a,b){
   if(a===b) return; const A=locate(a),B=locate(b); if(!A||!B) return; snap();
   const put=(L,v)=>L.pool?S.pool[L.k]=v:S.pages[L.p].ids[L.k]=v;
@@ -1856,11 +1898,13 @@ function drawLines(cx,L,X,Y,W,k,color){
 function fontsInUse(){
   const c=S.cfg, f=new Set([c.fEn,c.fAr,c.tStyle.fEn,c.tStyle.fAr,c.sStyle.fEn,c.sStyle.fAr]);
   for(const p of S.photos.values()) if(p.kind==="text"){f.add(p.fEn);f.add(p.fAr)}
+  for(const pg of S.pages) if(pg.lay){f.add(pg.lay.hf);f.add(pg.lay.bf)}
   f.delete(null); f.delete(undefined); return [...f];
 }
 function ensureFonts(){
   const jobs=[];
-  for(const fam of fontsInUse()) for(const w of [300,400,700]) for(const it of ["","italic "]) jobs.push(document.fonts.load(`${it}${w} 40px ${q(fam)}`,"Aa ابج"));
+  for(const fam of fontsInUse()) for(const w of [300,400,500,600,700,800]) for(const it of ["","italic "]) jobs.push(document.fonts.load(`${it}${w} 40px ${q(fam)}`,"Aa ابج"));
+  jobs.push(document.fonts.load(`700 40px ${monoStack()}`,"0123'"));
   return Promise.all(jobs).catch(()=>{});
 }
 const afterFonts=fn=>{fn();ensureFonts().then(fn)};
@@ -1892,7 +1936,8 @@ function figHTML(r,pi,pins,live){
   } else {
     const dpi=effDpi(p,r);
     const clip=clipCSS(p,r.w,r.h);
-    h+=`<div class="clip" role="img" aria-label="${esc(p.name)}"${clip!=="none"?` style="clip-path:${clip}"`:""}>${imgTag(p,plOf(p,r),r.w,r.h)}${grainHTML()}</div>`+
+    const tint=layTint(S.pages[pi]);
+    h+=`<div class="clip" role="img" aria-label="${esc(p.name)}"${clip!=="none"?` style="clip-path:${clip}"`:""}>${imgTag(p,plOf(p,r),r.w,r.h)}${grainHTML()}${tint?`<i class="tint" style="background:${tint}"></i>`:""}</div>`+stampHTML(p,r)+
       (dpi<LOWRES?`<span class="badge">${Math.round(dpi)} dpi</span>`:"")+
       (p.weight>1?`<span class="wt">${"★".repeat(p.weight)}</span>`:"")+
       (p.crop&&!sel?`<span class="crop">${CROP_SHAPES.find(s=>s[0]===p.crop.shape)[1]}</span>`:"");
@@ -1918,9 +1963,11 @@ function pageContent(item,live){
   if(c.guides) h+=`<div class="guide" style="left:${pct(c.margin,c.w)};top:${pct(c.margin,c.h)};right:${pct(c.margin,c.w)};bottom:${pct(c.margin,c.h)}"></div>`;
   if(item.type==="photo"){
     const pg=item.pg, sx=item.half==="R"?c.w:0, psh=pg.bgShape?pageShapeHTML(pg.bgShape,item):"";
-    if(pg.style!=="chapter") h+=psh;
+    const layBg=pg.style==="layout"&&pg.lay&&pg.lay.bg;
+    if(pg.style!=="chapter"&&!layBg) h+=psh;
     h+=specialPageHTML(item,psh);
     for(const r of pg.rects) h+=figHTML(sx?{...r,x:r.x-sx}:r,item.i,pg.pins,live);
+    if(pg.style==="layout") h+=layTextHTML(item);
     if(item.half!=="L") h+=`<div class="pcap" dir="auto" style="${capStyle()};font-family:${capStack(isRTL(pg.caption))}">${esc(pg.caption||"")}</div>`;
     h+=chromeHTML(item);
   } else if(item.type==="title"&&coverGeom()){
@@ -1970,6 +2017,12 @@ function brushPath(x,y,w,h,seed){
 }
 function specialPageHTML(item,psh=""){
   const pg=item.pg, c=S.cfg;
+  if(pg.style==="layout"){
+    const lay=layOf(pg), G=layGeom(pg);
+    let h=lay.bg?`<div class="chap" style="background:${lay.bg}"></div>`+psh:"";
+    G.photos.forEach((sl,i)=>{if(i>=pg.ids.length) h+=`<div class="lempty" style="left:${pct(sl.x,c.w)};top:${pct(sl.y,c.h)};width:${pct(sl.w,c.w)};height:${pct(sl.h,c.h)}">Photo ${i+1}</div>`});
+    return h;
+  }
   if(pg.style==="chapter"){
     const P=chapterParts(pg);
     return `<div class="chap" style="background:${P.bg}"></div>`+psh+blockDiv(P.T,P.x,P.yT,c.w-2*c.margin,P.ink)+(P.Sb?blockDiv(P.Sb,P.x,P.ySb,(c.w-2*c.margin)*.62,P.ink,"opacity:.85"):"");
@@ -2019,11 +2072,12 @@ function pageHTML(item){
 
 let lastSelKey="";
 function render(){
-  applyLookCSS();
+  capLayouts(); applyLookCSS();
   renderBook();renderSide();renderTree();renderInspector();
   if(S.panel==="print") renderPrint();
-  if(S.panel==="templates") renderTemplates();
+  if(S.panel==="templates"){renderTemplates();renderLayouts()}
   if(S.panel==="shapes") renderShapes();
+  if(S.panel==="photos") renderStampInfo();
   // the bottom bar can grow when something is selected; keep that thing in view
   const key=(S.sel||"")+"|"+(S.selText||"");
   if(key!==lastSelKey){lastSelKey=key;if(key!=="|")requestAnimationFrame(()=>document.querySelector("#book .ph.sel, #book .tblk.tsel")?.scrollIntoView({block:"nearest"}))}
@@ -2321,7 +2375,7 @@ function textToolbar(t){
 const IC={
   rotl:SVG('<path d="M4 4v6h6"/><path d="M5.5 15a7 7 0 1 0 1.6-7.4L4 10"/>'), rotr:SVG('<path d="M20 4v6h-6"/><path d="M18.5 15a7 7 0 1 1-1.6-7.4L20 10"/>'),
   trash:SVG('<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>'), more:SVG('<circle cx="5" cy="12" r="1.2" fill="currentColor"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/><circle cx="19" cy="12" r="1.2" fill="currentColor"/>'),
-  close:SVG('<path d="M6 6l12 12M18 6L6 18"/>'), edit:SVG('<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M14 6l4 4"/>'),
+  close:SVG('<path d="M6 6l12 12M18 6L6 18"/>'), cal:SVG('<rect x="4" y="5" width="16" height="15" rx="1"/><path d="M4 10h16M9 3v4M15 3v4"/>'), edit:SVG('<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M14 6l4 4"/>'),
   move:SVG('<path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/>'),
   cover:SVG('<path d="M5 3h11a3 3 0 0 1 3 3v15H8a3 3 0 0 1-3-3z"/><path d="M5 18a3 3 0 0 1 3-3h11"/>'),
   prev:SVG('<path d="M15 5l-7 7 7 7"/>'), next:SVG('<path d="M9 5l7 7-7 7"/>'),
@@ -2376,7 +2430,8 @@ function renderInspector(){
     <span class="vbar"></span><select id="cShape" title="Crop shape" aria-label="Crop shape"><option value="">No crop</option>${CROP_SHAPES.map(([v,l])=>`<option value="${v}"${cr&&cr.shape===v?" selected":""}>${l}</option>`).join("")}</select>
     ${cr&&!FIXED_RATIO[cr.shape]?`<select id="cRatio" title="Crop ratio" aria-label="Crop ratio">${CROP_RATIOS.map(([v,l])=>`<option value="${v}"${String(cr.ratio)===v?" selected":""}>${l}</option>`).join("")}</select>`:""}
     ${cr?ib("adjust",IC.move+"<span>"+(editing?"Done":"Adjust")+"</span>","Free transform inside the mask (Enter)",`aria-pressed="${editing}"`):ib("free",IC.move+"<span>Straighten</span>","Free transform: scale, move and tilt inside a rectangle")}
-    <span class="vbar"></span>${ib("cover",IC.cover,"Use as cover photo")}${pager}${tail}
+    <span class="vbar"></span>${ib("cover",IC.cover,"Use as cover photo")}<button class="ib" type="button" data-stui="1" aria-pressed="${!!S.stampOpen}" title="Date and place of this photo">${IC.cal}<span>Date &amp; place</span></button>${pager}${tail}
+    ${S.stampOpen&&!editing?stampRowHTML(p):""}
     ${cr&&editing?`<div class="row2">
       <span class="lbl">Scale</span><input type="range" id="cZoom" min="${ZMIN*100}" max="${ZMAX*100}" step="1" value="${Math.round(cr.zoom*100)}" aria-label="Scale inside the mask"><output id="cZoomOut" class="lbl">${Math.round(cr.zoom*100)}%</output>
       <span class="lbl">Tilt</span><input type="range" id="cTilt" min="-45" max="45" step="0.1" value="${Math.max(-45,Math.min(45,cr.tilt||0))}" aria-label="Tilt angle"><input type="number" id="cTiltNum" min="-180" max="180" step="0.1" value="${+(cr.tilt||0).toFixed(1)}" aria-label="Tilt in degrees">°
@@ -3084,7 +3139,7 @@ function addShape(pi,pat){
   let k=pg.ids.length; const L=S.sel&&locate(S.sel); if(L&&L.p===pi) k=L.k+1;
   const prev=k>0?S.photos.get(pg.ids[k-1]):S.photos.get(pg.ids[0]);
   S.photos.set(id,{id,kind:"shape",name:"Shape",group:prev?prev.group:"",r:1,weight:1,shape:makeSpec("item",pat||S.shapePick)});
-  if(pg.style&&pg.style!=="auto"&&!NOPHOTO.has(pg.style)) pg.style="auto";
+  if(pg.style&&pg.style!=="auto"&&!NOPHOTO.has(pg.style)&&pg.style!=="layout") pg.style="auto";
   pg.ids.splice(k,0,id); relayout(pg); S.sel=id; S.selText=null; S.selPage=null; S.shapeTgt="item:"+id;
   render(); revealInBook(id);
 }
@@ -3221,6 +3276,503 @@ document.addEventListener("click",e=>{
 $("#fShape").addEventListener("change",e=>{const f=[...e.target.files];e.target.value="";if(f.length)addUserShapes(f)});
 loadUserShapes();
 
+/* ───── date & place: EXIF ─────
+   Reads only the first 256 KB of a JPEG: the capture date (DateTimeOriginal) and GPS position. */
+async function readExif(file){
+  try{
+    if(!/jpe?g$/i.test(file.type)&&!/\.jpe?g$/i.test(file.name)) return null;
+    const v=new DataView(await file.slice(0,262144).arrayBuffer());
+    if(v.getUint16(0)!==0xFFD8) return null;
+    let o=2;
+    while(o+10<v.byteLength){
+      const m=v.getUint16(o); if((m&0xFF00)!==0xFF00) break;
+      const len=v.getUint16(o+2);
+      if(m===0xFFE1&&v.getUint32(o+4)===0x45786966) return parseTiff(v,o+10);
+      if(m===0xFFDA) break; o+=2+len;
+    }
+  }catch(e){}
+  return null;
+}
+function parseTiff(v,t){
+  const le=v.getUint16(t)===0x4949, u16=o=>v.getUint16(o,le), u32=o=>v.getUint32(o,le);
+  const SZ={1:1,2:1,3:2,4:4,5:8,7:1,9:4,10:8};
+  const ifd=off=>{const out={},n=u16(t+off);for(let i=0;i<n;i++){const e=t+off+2+i*12;out[u16(e)]={type:u16(e+2),cnt:u32(e+4),vo:e+8}}return out};
+  const at=en=>(SZ[en.type]||1)*en.cnt>4?t+u32(en.vo):en.vo;
+  const str=en=>{if(!en||en.type!==2)return null;const a=at(en);let s="";for(let i=0;i<en.cnt;i++){const ch=v.getUint8(a+i);if(!ch)break;s+=String.fromCharCode(ch)}return s.trim()||null};
+  const rats=en=>{if(!en||(en.type!==5&&en.type!==10))return null;const a=at(en),r=[];for(let i=0;i<en.cnt;i++){const d=u32(a+i*8+4);r.push(d?u32(a+i*8)/d:0)}return r};
+  const i0=ifd(u32(t+4)); let taken=null, gps=null;
+  if(i0[0x8769]){const ex=ifd(u32(i0[0x8769].vo));taken=str(ex[0x9003])||str(ex[0x9004])}
+  taken=taken||str(i0[0x0132]);
+  const mt=taken&&taken.match(/^(\d{4}):(\d\d):(\d\d)[ T](\d\d):(\d\d)(?::(\d\d))?/);
+  taken=mt&&+mt[1]>1900?`${mt[1]}-${mt[2]}-${mt[3]}T${mt[4]}:${mt[5]}:${mt[6]||"00"}`:null;
+  if(i0[0x8825]){
+    const g=ifd(u32(i0[0x8825].vo)), la=rats(g[2]), lo=rats(g[4]);
+    const ref=en=>{if(!en)return "";return String.fromCharCode(v.getUint8(at(en)))};
+    if(la&&lo&&la.length>=3&&lo.length>=3){
+      let lat=la[0]+la[1]/60+la[2]/3600, lon=lo[0]+lo[1]/60+lo[2]/3600;
+      if(ref(g[1])==="S") lat=-lat; if(ref(g[3])==="W") lon=-lon;
+      if(isFinite(lat)&&isFinite(lon)&&(lat||lon)&&Math.abs(lat)<=90&&Math.abs(lon)<=180) gps={lat,lon};
+    }
+  }
+  return {taken,gps};
+}
+const STAMP_DEF={date:false,time:true,loc:false,fmt:"long",style:"film",pos:"br",size:2.6,color:null,lang:"en"};
+const stampCfg=()=>({...STAMP_DEF,...(S.cfg.stamp||{})});
+const monoStack=()=>(getComputedStyle(document.documentElement).getPropertyValue("--mono")||"monospace").trim();
+function parseTaken(t){const m=String(t||"").match(/^(\d{4})-(\d\d)-(\d\d)(?:T(\d\d):(\d\d))?/);return m?{y:+m[1],mo:+m[2],d:+m[3],h:+(m[4]||0),mi:+(m[5]||0),hasT:!!m[4]}:null}
+function fmtTaken(t,fmt,withTime){
+  const D=parseTaken(t); if(!D) return "";
+  const p2=n=>String(n).padStart(2,"0"), dt=new Date(D.y,D.mo-1,D.d,D.h,D.mi);
+  let s;
+  if(fmt==="dmy") s=`${p2(D.d)}/${p2(D.mo)}/${D.y}`;
+  else if(fmt==="mdy") s=`${p2(D.mo)}/${p2(D.d)}/${D.y}`;
+  else if(fmt==="iso") s=`${D.y}-${p2(D.mo)}-${p2(D.d)}`;
+  else if(fmt==="film") s=`'${String(D.y).slice(2)} ${p2(D.mo)} ${p2(D.d)}`;
+  else if(fmt==="ar") s=new Intl.DateTimeFormat("ar-EG",{calendar:"gregory",day:"numeric",month:"long",year:"numeric"}).format(dt);
+  else s=new Intl.DateTimeFormat("en-GB",{day:"numeric",month:"short",year:"numeric"}).format(dt);
+  if(withTime&&D.hasT){const tm=`${p2(D.h)}:${p2(D.mi)}`;s+=(fmt==="film"?"  ":"  ")+(fmt==="ar"?tm.replace(/\d/g,d=>"٠١٢٣٤٥٦٧٨٩"[d]):tm)}
+  return s;
+}
+const fmtGPS=g=>`${Math.abs(g.lat).toFixed(3)}° ${g.lat<0?"S":"N"}  ${Math.abs(g.lon).toFixed(3)}° ${g.lon<0?"W":"E"}`;
+const placeOf=p=>(p.place&&p.place.trim())||(p.gps?fmtGPS(p.gps):"");
+function stampLines(p){
+  const c=stampCfg(); if(!p||p.kind||p.stampHide||(!c.date&&!c.loc)) return null;
+  const out=[];
+  if(c.loc){const L=placeOf(p);if(L)out.push(L)}
+  if(c.date&&p.taken){const d=fmtTaken(p.taken,c.fmt,c.time);if(d)out.push(d)}
+  return out.length?out:null;
+}
+function stampLook(){
+  const c=stampCfg(), film=c.style==="film";
+  return {c,fs:c.size,lh:c.size*1.22,color:c.color||(film?"#ff9a2e":"#ffffff"),font:rtl=>film?monoStack():capStack(rtl),w:film?700:c.style==="label"?600:500,ls:film?.06:.01,film,label:c.style==="label"};
+}
+/* where the stamp sits in a frame w×h (mm): padding grows for round masks so the text stays on the picture */
+function stampPad(p,w,h,fs){const round=p.crop&&["circle","oval","arch","hex"].includes(p.crop.shape);return Math.max(fs*.9,1.6)+(round?Math.min(w,h)*.16:0)}
+function stampHTML(p,r){
+  const L=stampLines(p); if(!L) return "";
+  const K=stampLook(), c=K.c, cw=S.cfg.w, cq=v=>(v/cw*100).toFixed(4)+"cqw", pad=stampPad(p,r.w,r.h,K.fs);
+  const pos=c.pos, ta=pos[1]==="r"?"right":pos[1]==="l"?"left":"center";
+  let place=pos[0]==="t"?`top:${cq(pad)};`:`bottom:${cq(pad)};`;
+  place+=pos[1]==="r"?`right:${cq(pad)};`:pos[1]==="l"?`left:${cq(pad)};`:`left:50%;transform:translateX(-50%);`;
+  const glow=K.film?`text-shadow:0 0 ${cq(K.fs*.28)} ${K.color}aa;`:K.label?"":`text-shadow:0 ${cq(.15)} ${cq(.5)} rgba(0,0,0,.6);`;
+  const box=K.label?`padding:${cq(K.fs*.3)} ${cq(K.fs*.45)};`:"";
+  return `<div class="stamp${K.label?" label":""}" style="${place}${box}font-size:${cq(K.fs)};font-weight:${K.w};letter-spacing:${K.ls}em;color:${K.color};text-align:${ta};${glow}">`+
+    L.map(t=>`<div dir="auto" style="font-family:${K.font(isRTL(t))}">${esc(t)}</div>`).join("")+`</div>`;
+}
+function drawStamp(cx,p,X,Y,wMm,hMm,k){
+  const L=stampLines(p); if(!L) return;
+  const K=stampLook(), c=K.c, fs=K.fs*k, lh=K.lh*k, pad=stampPad(p,wMm,hMm,K.fs)*k, RW=wMm*k, RH=hMm*k;
+  cx.save(); cx.textBaseline="alphabetic";
+  const widths=L.map(t=>{cx.font=`${K.w} ${fs}px ${K.font(isRTL(t))}`;setLS(cx,K.ls*fs);return cx.measureText(t).width});
+  const bp=K.label?K.fs*.45*k:0, bpy=K.label?K.fs*.3*k:0, bw=Math.max(...widths)+2*bp, bh=L.length*lh+2*bpy;
+  const bx=c.pos[1]==="r"?X+RW-pad-bw:c.pos[1]==="l"?X+pad:X+(RW-bw)/2, by=c.pos[0]==="t"?Y+pad:Y+RH-pad-bh;
+  if(K.label){cx.fillStyle="rgba(0,0,0,.55)";cx.fillRect(bx,by,bw,bh)}
+  L.forEach((t,i)=>{
+    cx.font=`${K.w} ${fs}px ${K.font(isRTL(t))}`; setLS(cx,K.ls*fs); cx.direction=isRTL(t)?"rtl":"ltr"; cx.textAlign="left";
+    const x=c.pos[1]==="r"?bx+bw-bp-widths[i]:c.pos[1]==="l"?bx+bp:bx+(bw-widths[i])/2;
+    const base=by+bpy+i*lh+baseIn(cx,lh);
+    if(K.film){cx.shadowColor=K.color;cx.shadowBlur=fs*.45}
+    else if(!K.label){cx.shadowColor="rgba(0,0,0,.6)";cx.shadowBlur=fs*.35;cx.shadowOffsetY=fs*.05}
+    cx.fillStyle=K.color; cx.fillText(t,cx.direction==="rtl"?x+widths[i]:x,base);
+    if(cx.direction==="rtl"){}
+  });
+  setLS(cx,0); cx.restore();
+}
+function stampRowHTML(p){
+  const c=stampCfg(), off=!c.date&&!c.loc;
+  return `<div class="row2"><span class="lbl">Taken</span><input type="datetime-local" id="psWhen" step="60" value="${esc((p.taken||"").slice(0,16))}" aria-label="Date and time taken">
+    <span class="lbl">Place</span><input id="psPlace" class="pgin wide" dir="auto" maxlength="80" value="${esc(p.place||"")}" placeholder="${esc(p.gps?fmtGPS(p.gps):"Type a place")}" aria-label="Place">
+    <label class="lbl"><input type="checkbox" id="psHide"${p.stampHide?" checked":""}> Hide on this photo</label>
+    <span class="note" style="flex-basis:auto">${p.taken?"":"No capture date in this photo · "}${p.gps?"GPS "+p.gps.lat.toFixed(4)+", "+p.gps.lon.toFixed(4):"No GPS in this photo"}${off?" · Turn the stamps on in Photos › Date and place":""}</span></div>`;
+}
+function syncStampForm(){
+  const c=stampCfg(), set=(id,k,v)=>{const e=$(id);if(e)e[k]=v};
+  set("#stDate","checked",c.date); set("#stTime","checked",c.time); set("#stLoc","checked",c.loc);
+  set("#stFmt","value",c.fmt); set("#stStyle","value",c.style); set("#stPos","value",c.pos); set("#stSize","value",c.size);
+  set("#stColor","value",stampLook().color); set("#stAuto","checked",!c.color); set("#stLang","value",c.lang);
+  const o=$("#stSizeOut"); if(o) o.textContent=fmt(c.size)+" mm";
+}
+function renderStampInfo(){
+  const el=$("#stInfo"); if(!el) return;
+  const ps=[...S.photos.values()].filter(p=>!p.kind), d=ps.filter(p=>p.taken).length, g=ps.filter(p=>p.gps).length, pl=ps.filter(p=>p.place).length;
+  el.textContent=ps.length?`${d} of ${ps.length} photos have a capture date · ${g} have GPS${pl?` · ${pl} have a place name`:""}.`:"";
+}
+let stSnap=null;
+function stampSet(key,v,live){if(stSnap!==key){snap(true);stSnap=key}S.cfg.stamp={...stampCfg(),[key]:v};if(live){renderBook();scheduleStrip()}else{stSnap=null;syncStampForm();render()}}
+[["#stDate","date"],["#stTime","time"],["#stLoc","loc"]].forEach(([id,k])=>$(id).addEventListener("change",e=>stampSet(k,e.target.checked)));
+[["#stFmt","fmt"],["#stStyle","style"],["#stPos","pos"],["#stLang","lang"]].forEach(([id,k])=>$(id).addEventListener("change",e=>stampSet(k,e.target.value)));
+$("#stSize").addEventListener("input",e=>{stampSet("size",+e.target.value,true);$("#stSizeOut").textContent=fmt(+e.target.value)+" mm"});
+$("#stSize").addEventListener("change",e=>stampSet("size",+e.target.value));
+$("#stColor").addEventListener("input",e=>{stampSet("color",e.target.value,true);$("#stAuto").checked=false});
+$("#stColor").addEventListener("change",e=>stampSet("color",e.target.value));
+$("#stAuto").addEventListener("change",e=>stampSet("color",e.target.checked?null:$("#stColor").value));
+$("#stLookup").addEventListener("click",lookupPlaces);
+async function lookupPlaces(){
+  const lang=stampCfg().lang, list=[...S.photos.values()].filter(p=>!p.kind&&p.gps&&!p.placeManual);
+  if(!list.length){busy("Nothing to look up","None of the photos without a typed place has GPS data.",0);setTimeout(()=>busy(null),2400);return}
+  const cache={}; let done=0, fail=0;
+  busy("Looking up places",`0 / ${list.length}`,0);
+  for(const p of list){
+    const key=p.gps.lat.toFixed(3)+","+p.gps.lon.toFixed(3)+lang;
+    try{
+      if(!(key in cache)){
+        const r=await fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${p.gps.lat.toFixed(5)}&longitude=${p.gps.lon.toFixed(5)}&localityLanguage=${lang}`);
+        if(!r.ok) throw 0; const j=await r.json();
+        const parts=[j.locality||j.city||j.principalSubdivision,j.countryName].filter(Boolean).map(String);
+        cache[key]=[...new Set(parts)].join(lang==="ar"?"، ":", ");
+      }
+      if(cache[key]) p.place=cache[key]; else fail++;
+    }catch(e){fail++;cache[key]=""}
+    done++; busy("Looking up places",`${done} / ${list.length}`+(fail?` · ${fail} not found`:""),done/list.length);
+  }
+  busy(fail===list.length?"Couldn't reach the place lookup":"Places added",fail===list.length?"Check your connection and try again. Coordinates are still shown.":`${list.length-fail} of ${list.length} photos named.`,1);
+  setTimeout(()=>busy(null),2200); render();
+}
+/* per photo: date, place, hide */
+document.addEventListener("input",e=>{
+  const id=e.target.id; if(id!=="psWhen"&&id!=="psPlace") return;
+  const p=S.sel&&S.photos.get(S.sel); if(!p||p.kind) return;
+  if(id==="psWhen") p.taken=e.target.value?e.target.value+(e.target.value.length===16?":00":""):null;
+  else {p.place=e.target.value;p.placeManual=!!e.target.value.trim()}
+  renderBook(); scheduleStrip();
+});
+document.addEventListener("change",e=>{
+  if(e.target.id!=="psHide") return; const p=S.sel&&S.photos.get(S.sel); if(!p) return;
+  p.stampHide=e.target.checked; renderBook(); scheduleStrip();
+});
+document.addEventListener("click",e=>{const b=e.target.closest?.("[data-stui]");if(!b)return;S.stampOpen=!S.stampOpen;renderInspector()});
+
+/* ───── page templates ─────
+   A template is a grid drawn in letters. Capitals are photo slots (A, B, C… in order), lower-case letters are
+   text slots, digits are story columns the page's story flows through in order. Cells are separated by the
+   book's gap and sit inside its margins, so template pages line up with every other page.
+   P is used for portrait and square pages, L for landscape ones. */
+const T_=(f,o={})=>({f,...o});
+const LAYOUTS=[
+  {id:"august",name:"Dated collage",group:"Collage",
+   P:["AABBkk","AABBkk","AABBCC","AABBCC","DDDDtt","DDDDtt","EEEFFF","EEEFFF","EEEmmm"],
+   L:["AAABBkkk","AAABBCCC","AAABBCCC","DDDEEttt","DDDEEttt","DDDEEmmm"],
+   T:{k:T_([["kicker","{month}",{it:1}],["title","{year}",{max:4.5}]],{v:"middle"}),
+      t:T_([["sub","Photo"],["title","COLLAGE",{caps:1,max:6}],["body","Write a few lines about these photos: where you were, who was there, what the light was like."]]),
+      m:T_([["sub","{place}"]],{v:"middle"})}},
+  {id:"stepped",name:"Stepped collage",group:"Collage",
+   P:["kkAAAA","kkAAAA","BBBBCC","BBBBCC","vDDEEm","vDDEE.","vDDEE.","ttFFFF","ttFFFF"],
+   L:["kkAAAABBBB","kkAAAABBBB","vCCCDDBBBB","vCCCDDEEEE","ttttttEEEE","ttttttEEEE"],
+   T:{k:T_([["kicker","{month}",{it:1}],["title","{year}",{max:4.5}]],{v:"top"}),
+      v:T_([["meta","{place} · {date}"]],{vert:1,v:"middle"}),
+      m:T_([["title","{chapter}",{max:3}]],{a:"end",v:"bottom"}),
+      t:T_([["sub","Photo"],["title","COLLAGE",{caps:1,max:6}]],{a:"end",v:"bottom"})}},
+  {id:"frame",name:"Collage frame",group:"Collage",
+   P:["kk..CCCC","kkBBCCCC","AAAACCCC","AAAACCCC","AAAACCCC","AAAACCCC","AAAADDDE","AAAADDDE","ttttDDD."],
+   L:["AAAABBCCCC","AAAABBCCCC","AAAADDCCCC","AAAADDEEEF","ttttDDEEEF","ttttkkEEE."],
+   T:{k:T_([["meta","{date}"]],{v:"top"}),
+      t:T_([["title","COLLAGE\nFRAME",{caps:1,max:4}]],{v:"middle"})}},
+  {id:"sidetitle",name:"Side title",group:"Poster",
+   P:["kkkAAA","kkkAAA","BBBAAA","BBBAAA","vv.mmm","vvCCCC","vvCCCC","vvDDDD","vvDDDD"],
+   L:["vvkkkAAAA","vvkkkAAAA","vvBBBAAAA","vvBBBmmmm","vvCCCCDDD","vvCCCCDDD"],
+   T:{k:T_([["meta","Presents"],["sub","{chapter}",{caps:1}],["meta","With"],["sub","{book}",{caps:1}]],{v:"top"}),
+      v:T_([["title","EVENT\nNAME",{caps:1,max:12}]],{vert:1,v:"middle"}),
+      m:T_([["meta","{date}\n{place}"]],{a:"end",v:"top"})}},
+  {id:"fourup",name:"Four up",group:"Poster",bg:"#2b2b2b",
+   P:["AAABBB","AAABBB","AAAmmm","CCCDDD","CCCDDD","tttttt","tttttt","kkkkkk"],
+   L:["AABBtttt","AABBtttt","AABBmmmm","CCDDkkkk","CCDDkkkk","CCDD...."],
+   T:{t:T_([["title","EVENT NAME",{caps:1,max:9}]],{v:"bottom"}),
+      m:T_([["meta","{date}\n{place}"]],{a:"end",v:"middle"}),
+      k:T_([["meta","Presents"],["sub","{chapter}",{caps:1}]],{v:"top"})}},
+  {id:"strips",name:"Strips and headline",group:"Poster",
+   P:["ABCCDE","ABCCDE","ABCCDE","ABCCDE","tttttt","tttttt","FGHIJJ","FGHIJJ","KKKIJJ","KKKIJJ"],
+   L:["ABCCDEFFGH","ABCCDEFFGH","tttttttttt","IIIJJKKLLL","IIIJJKKLLL","IIIJJKKLLL"],
+   T:{t:T_([["title","HEADLINE",{caps:1,max:7}],["meta","{chapter}"]],{a:"center",v:"middle"})}},
+  {id:"concert",name:"Concert mosaic",group:"Poster",bg:"#2d2320",tint:"#c9a58a",
+   P:["ABBBkk","ACCDDD","ECCDDD","EFFGGG","EFFGGG","tttttt","tttttt","mmm.nn"],
+   L:["ABBBCCkkk","ADDDCCkkk","EDDDFFttt","EGGGFFttt","EGGGFFttt","EGGGFFmmm"],
+   T:{k:T_([["meta","{place} presents"],["sub","{chapter}",{caps:1}]],{v:"top"}),
+      t:T_([["title","CONCERT\nNAME",{caps:1,max:10}]],{v:"bottom"}),
+      m:T_([["meta","{place}"]],{v:"middle"}),
+      n:T_([["meta","{date}"]],{v:"middle"})}},
+  {id:"split",name:"Split title",group:"Poster",bg:"#e9eef3",tint:"#2f4a63",
+   P:["kkkkAA","ttttAA","BBBBAA","BBBBmm","CCDDmm","CCDDmm","CCssss","CCssss","CCnnnn"],
+   L:["tttttAABB","CCCCCAABB","CCCCCAABB","DDEEmmmBB","DDEEsssss","DDEEnnnnn"],
+   T:{k:T_([["meta","{place} proudly presents"]],{v:"bottom"}),
+      t:T_([["title","EVENT",{caps:1,max:9}]],{v:"bottom"}),
+      m:T_([["meta","{chapter}"],["sub","{date}"]],{v:"middle"}),
+      s:T_([["title","NAME",{caps:1,max:9}],["meta","A day to remember"]],{v:"top"}),
+      n:T_([["meta","{place}"]],{v:"middle"})}},
+  {id:"front",name:"Front page",group:"Headline",
+   P:["mmmmmm","tttttt","tttttt","11AAAA","11AAAA","11AAAA","113355","22BB55","22BB55","22BB55","224466","224466"],
+   L:["mmmmmmmm","tttttttt","tttttttt","1133AAAA","1133AAAA","1133AAAA","2244BB55","2244BB55"],
+   T:{m:T_([["meta","{book} · {date}"]],{a:"center",v:"middle",rule:"both"}),
+      t:T_([["title","Your big headline",{max:9}],["sub","A short line that sets up the story"]],{v:"middle",rule:"below"})}},
+  {id:"lead",name:"Lead story",group:"Headline",
+   P:["mmmmmm","tttttt","tttttt","AAAAAA","AAAAAA","AAAAAA","AAAAAA","112233","112233","112233","112233","112233"],
+   L:["mmmmmmmm","ttttAAAA","ttttAAAA","1122AAAA","1122AAAA","11223344","11223344","11223344"],
+   T:{m:T_([["meta","{book} · {date}"]],{a:"center",v:"middle",rule:"both"}),
+      t:T_([["title","Your big headline",{max:9}],["sub","A short line that sets up the story"]],{v:"middle",rule:"below"})}},
+  {id:"feature",name:"Feature",group:"Headline",
+   P:["ttttAA","ttttAA","ttttAA","ssssAA","1122AA","1122BB","1122BB","1122BB","1122BB","1122BB"],
+   L:["ttttttAAA","ttttttAAA","ssssssAAA","112233AAA","112233BBB","112233BBB"],
+   T:{t:T_([["kicker","{chapter}"],["title","A BIG HEADLINE ACROSS THE PAGE",{caps:1,max:12}]],{v:"bottom"}),
+      s:T_([["sub","A short line that sets up the story, in a size between the headline and the text."]],{v:"top",rule:"below"})}}
+];
+const LAY=Object.fromEntries(LAYOUTS.map(l=>[l.id,l])), LAY_GROUPS=[...new Set(LAYOUTS.map(l=>l.group))];
+const LAY_DEF={id:"august",f:{},story:"",bg:null,tint:null,rules:true,drop:true,hf:null,bf:null};
+const layOf=pg=>({...LAY_DEF,...(pg&&pg.lay||{}),f:{...(pg&&pg.lay&&pg.lay.f||{})}});
+const layTint=pg=>pg&&pg.style==="layout"&&pg.lay&&pg.lay.tint?(pg.lay.tint==="bw"?"#808080":pg.lay.tint):null;
+const layGrid=L=>{const c=S.cfg;return c.h/c.w>=.9?L.P:(L.L||L.P)};
+function layGeom(pg,id){
+  const c=S.cfg, L=LAY[id||(pg&&pg.lay&&pg.lay.id)]||LAYOUTS[0], G=layGrid(L), R=G.length, C=G[0].length, g=c.gap, m=c.margin;
+  const W=c.w-2*m, H=c.h-2*m-(pg?capReserve(pg):0), cw=(W-g*(C-1))/C, ch=(H-g*(R-1))/R, box={};
+  G.forEach((row,r)=>[...row].forEach((k,ci)=>{if(k===".")return;const b=box[k]||(box[k]={r0:r,r1:r,c0:ci,c1:ci});b.r0=Math.min(b.r0,r);b.r1=Math.max(b.r1,r);b.c0=Math.min(b.c0,ci);b.c1=Math.max(b.c1,ci)}));
+  const rect=b=>({x:m+b.c0*(cw+g),y:m+b.r0*(ch+g),w:(b.c1-b.c0+1)*cw+(b.c1-b.c0)*g,h:(b.r1-b.r0+1)*ch+(b.r1-b.r0)*g});
+  const keys=Object.keys(box).sort();
+  return {L,g,C,R,G,
+    photos:keys.filter(k=>/[A-Z]/.test(k)).map(k=>({key:k,...rect(box[k])})),
+    texts:keys.filter(k=>/[a-z]/.test(k)&&L.T[k]).map(k=>({key:k,T:L.T[k],...rect(box[k])})),
+    flows:keys.filter(k=>/[0-9]/.test(k)).map(k=>({key:k,...rect(box[k])}))};
+}
+/* {month} {year} {date} {place} {chapter} {book} come from the photos on the page */
+function pageFacts(pg){
+  const ps=pg.ids.map(id=>S.photos.get(id)).filter(p=>p&&!p.kind), t=(ps.find(p=>p.taken)||{}).taken, D=parseTaken(t), pl=ps.find(p=>placeOf(p));
+  const g=pg.chapter||(ps[0]&&ps[0].group)||"";
+  return {month:D?new Date(D.y,D.mo-1,1).toLocaleString("en-GB",{month:"long"}):"Month",year:D?String(D.y):String(new Date().getFullYear()),
+    date:D?fmtTaken(t,"long",false):"Date",place:pl?placeOf(pl):"Place",chapter:chapterLabel(g)||"Chapter",book:S.cfg.titleText||"Photobook"};
+}
+function resolveTokens(s,pg){if(!s||!String(s).includes("{"))return s;const F=pageFacts(pg);return String(s).replace(/\{(month|year|date|place|chapter|book)\}/g,(m,k)=>F[k])}
+const basePt=()=>{const c=S.cfg;return Math.max(7,Math.min(10.5,Math.min(c.w,c.h)/22))};
+function roleStyle(role,o,lay){
+  const hf=lay.hf||null, bf=lay.bf||null;
+  if(role==="title") return {fEn:hf,w:800,lh:.95,caps:o.caps?"upper":"none"};
+  if(role==="sub") return {fEn:hf,w:600,lh:1.15,caps:o.caps?"upper":"none"};
+  if(role==="kicker") return {fEn:bf,w:500,italic:!!o.it,lh:1.2};
+  if(role==="meta") return {fEn:bf,w:600,caps:"upper",ls:.06,lh:1.35};
+  return {fEn:bf,w:400,lh:1.42};
+}
+/* the widest single word of a text at this style: a title is never allowed to break inside a word */
+function widestWord(text,L){
+  let w=0;
+  for(const raw of String(text).split("\n")){const t=caseT(raw,L.st.caps),rtl=isRTL(raw);MC.font=fontStr(L.st,L.fs*MS,rtl);setLS(MC,(L.st.ls||0)*L.fs*MS);
+    for(const wd of t.split(/\s+/).filter(Boolean))w=Math.max(w,MC.measureText(wd).width/MS)}
+  setLS(MC,0); return w;
+}
+/* lay out the fields of one text slot in a box w×h (mm): titles grow to fill it, everything else keeps the book's sizes */
+function slotLayout(T,key,w,h,lay,pg){
+  const items=[];
+  T.f.forEach(([role,def,o={}],i)=>{const raw=lay.f[key+i];const text=resolveTokens(raw==null?def:raw,pg);if(String(text||"").trim())items.push({role,o,text:String(text)})});
+  const a=T.a||"start";
+  const mk=(it,pt)=>blk(it.text,{...roleStyle(it.role,it.o,lay),align:it.role==="body"&&a==="start"?"justify":a},pt,w);
+  const SIZE={kicker:1.2,sub:1.7,body:1,meta:.85};
+  const build=(tp,bp)=>items.map(it=>mk(it,it.role==="title"?Math.min(tp,(it.o.max||12)*bp):SIZE[it.role]*bp));
+  const total=Ls=>Ls.reduce((s2,L,i)=>s2+blkH(L)+(i?Ls[i-1].fs*.38:0),0);
+  const ok=Ls=>total(Ls)<=h+1e-6&&Ls.every((L,i)=>items[i].role!=="title"||widestWord(items[i].text,L)<=w+1e-6);
+  let bp=basePt(), Ls=build(6,bp);
+  if(items.some(i=>i.role==="title")){
+    let lo=4, hi=Math.max(...items.filter(i=>i.role==="title").map(i=>(i.o.max||12)*bp));
+    if(!ok(build(lo,bp))){while(bp>4.5&&!ok(build(lo,bp)))bp-=.5}
+    for(let i=0;i<16;i++){const mid=(lo+hi)/2;if(ok(build(mid,bp)))lo=mid;else hi=mid}
+    Ls=build(lo,bp);
+  } else {
+    while(bp>4.5&&!ok(Ls=build(6,bp)))bp-=.25;
+  }
+  const tot=total(Ls), v=T.v||"top", y0=v==="bottom"?h-tot:v==="middle"?(h-tot)/2:0, ys=[];
+  let y=y0; Ls.forEach((L,i)=>{if(i)y+=Ls[i-1].fs*.38;ys.push(y);y+=blkH(L)});
+  return {Ls,ys,over:tot>h+.5};
+}
+const FILLER="This is where your story goes. Type it in the page toolbar below the page: leave a blank line between paragraphs, and start a line with ## for a subheading. The text flows from column to column on its own, around the photos.";
+/* the story flows through the numbered columns in order (right to left for Arabic) */
+function storyFlow(pg,G,lay,preview){
+  let text=String(lay.story||""), ph=false;
+  if(!G.flows.length) return {frags:[],over:0,ph};
+  if(!text.trim()){if(!preview)return {frags:[],over:0,ph};text=[FILLER,"## A subheading",FILLER+" "+FILLER,FILLER,"## Another one",FILLER+" "+FILLER,FILLER+" "+FILLER,FILLER].join("\n\n");ph=true}
+  const rtl=isRTL(text), bp=basePt();
+  const slots=G.flows.slice(); if(rtl) slots.sort((a,b)=>(b.x+b.w)-(a.x+a.w)||a.y-b.y);
+  const colW=Math.min(...slots.map(s2=>s2.w));
+  const st={fEn:lay.bf||null,w:400,lh:1.42,align:"justify"}, sh={fEn:lay.hf||null,w:800,lh:1.08,align:"start"};
+  const B=blk("x",st,bp,colW), SH=blk("x",sh,bp*1.45,colW);
+  const paras=text.split("\n").map(t=>t.trim()).filter(Boolean);
+  const frags=[]; let si=0, y=0, over=0, firstBody=true;
+  const put=(lines,proto,gap,keep)=>{
+    let cur=null;
+    lines.forEach((ln,j)=>{
+      for(;;){
+        if(si>=slots.length){over++;return}
+        const s2=slots[si], gg=(j===0&&y>0)?gap:0, need=proto.lh*(j===0?keep:1);
+        if(y+gg+need<=s2.h+1e-6){
+          if(!cur||cur.si!==si){cur={si,L:{st:proto.st,fs:proto.fs,lh:proto.lh,lines:[]},x:s2.x,y:s2.y+y+gg,w:s2.w};frags.push(cur)}
+          cur.L.lines.push(ln); y+=gg+proto.lh; break;
+        }
+        si++; y=0; cur=null;
+      }
+    });
+  };
+  for(const para of paras){
+    if(para.startsWith("## ")){const L=blk(para.slice(3),sh,bp*1.45,colW);put(L.lines,SH,B.lh*.9,Math.min(L.lines.length,1)+2*B.lh/SH.lh);continue}
+    if(firstBody&&lay.drop&&!rtl&&para.length>40){
+      firstBody=false;
+      const letter=[...para][0], rest=para.slice(letter.length), dfs=B.lh*3*.82;
+      const D=blk(letter,{fEn:lay.hf||null,w:800,lh:(3*B.lh)/dfs*.97},dfs/PT,colW);
+      MC.font=fontStr(D.st,D.fs*MS,false); const dW=MC.measureText(letter).width/MS+bp*PT*.55;
+      const first=blk(rest,st,bp,colW-dW).lines.slice(0,3), used=first.reduce((n,l)=>n+l.t.split(" ").filter(Boolean).length,0);
+      const restT=rest.split(/\s+/).filter(Boolean).slice(used).join(" ");
+      first.forEach((l,i)=>{l.indent=dW;l.last=!restT&&i===first.length-1});
+      const startSi=si, startY=y; put(first,B,B.lh*.35,3);
+      const f0=frags.find(f=>f.L.lines.includes(first[0])); if(f0) frags.push({L:D,x:f0.x,y:f0.y,w:dW,drop:1});
+      if(restT) put(blk(restT,st,bp,colW).lines,B,0,1);
+      continue;
+    }
+    firstBody=false; put(blk(para,st,bp,colW).lines,B,B.lh*.35,1);
+  }
+  return {frags,over,ph};
+}
+/* thin rules: between a story column and whatever sits next to it, and under/over slots that ask for one */
+function layRules(G,lay){
+  const out=[], g=G.g, all=[...G.photos,...G.texts,...G.flows];
+  if(lay.rules) for(const f of G.flows) for(const o of all){
+    if(o===f) continue;
+    if(Math.abs(o.x-(f.x+f.w)-g)<.05){const y0=Math.max(f.y,o.y),y1=Math.min(f.y+f.h,o.y+o.h);if(y1-y0>1)out.push([f.x+f.w+g/2,y0,f.x+f.w+g/2,y1,.25])}
+    if(G.flows.includes(o)) continue;
+    if(Math.abs(f.x-(o.x+o.w)-g)<.05){const y0=Math.max(f.y,o.y),y1=Math.min(f.y+f.h,o.y+o.h);if(y1-y0>1)out.push([f.x-g/2,y0,f.x-g/2,y1,.25])}
+  }
+  for(const t of G.texts){
+    if(t.T.rule==="below"||t.T.rule==="both") out.push([t.x,t.y+t.h+g/2,t.x+t.w,t.y+t.h+g/2,t.T.rule==="both"?.35:.5]);
+    if(t.T.rule==="both") out.push([t.x,t.y-g/2,t.x+t.w,t.y-g/2,.9]);
+  }
+  return out;
+}
+const layInk=pg=>{const lay=layOf(pg);return inkFor(lay.bg||S.cfg.paper)};
+function layTextHTML(item){
+  const pg=item.pg, c=S.cfg, lay=layOf(pg), G=layGeom(pg), ink=layInk(pg), cq=v=>(v/c.w*100).toFixed(4)+"cqw";
+  let h="";
+  for(const sl of G.texts){
+    const vert=!!sl.T.vert, W=vert?sl.h:sl.w, H=vert?sl.w:sl.h, R=slotLayout(sl.T,sl.key,W,H,lay,pg);
+    const box=vert?`left:${pct(sl.x+sl.w/2,c.w)};top:${pct(sl.y+sl.h/2,c.h)};width:${cq(W)};height:${cq(H)};transform:translate(-50%,-50%) rotate(-90deg)`
+                  :`left:${pct(sl.x,c.w)};top:${pct(sl.y,c.h)};width:${pct(sl.w,c.w)};height:${pct(sl.h,c.h)}`;
+    h+=`<div class="lslot" style="${box}">`+R.Ls.map((L,i)=>`<div class="lfld" style="top:${cq(R.ys[i])};width:${cq(W)};${blockCSS(L,c.w,ink)}">${linesHTML(L,c.w)}</div>`).join("")+`</div>`;
+  }
+  const F=storyFlow(pg,G,lay,true);
+  for(const f of F.frags) h+=blockDiv(f.L,f.x,f.y,f.w,ink,F.ph?"opacity:.28":"");
+  const rules=layRules(G,lay);
+  if(rules.length) h+=`<svg class="brush" viewBox="0 0 ${c.w} ${c.h}" preserveAspectRatio="none" aria-hidden="true">`+rules.map(r=>`<line x1="${r[0]}" y1="${r[1]}" x2="${r[2]}" y2="${r[3]}" stroke="${ink}" stroke-width="${r[4]}"/>`).join("")+`</svg>`;
+  return h;
+}
+function drawLayText(cx,item,k){
+  const pg=item.pg, c=S.cfg, b=c.bleed, lay=layOf(pg), G=layGeom(pg), ink=layInk(pg);
+  for(const sl of G.texts){
+    const vert=!!sl.T.vert, W=vert?sl.h:sl.w, H=vert?sl.w:sl.h, R=slotLayout(sl.T,sl.key,W,H,lay,pg);
+    cx.save();
+    if(vert){cx.translate((sl.x+sl.w/2+b)*k,(sl.y+sl.h/2+b)*k);cx.rotate(-Math.PI/2);cx.translate(-W/2*k,-H/2*k)}
+    else cx.translate((sl.x+b)*k,(sl.y+b)*k);
+    R.Ls.forEach((L,i)=>drawLines(cx,L,0,R.ys[i]*k,W*k,k,ink));
+    cx.restore();
+  }
+  const F=storyFlow(pg,G,lay,false);
+  for(const f of F.frags) drawLines(cx,f.L,(f.x+b)*k,(f.y+b)*k,f.w*k,k,ink);
+  cx.save(); cx.strokeStyle=ink; cx.lineCap="butt";
+  for(const r of layRules(G,lay)){cx.lineWidth=r[4]*k;cx.beginPath();cx.moveTo((r[0]+b)*k,(r[1]+b)*k);cx.lineTo((r[2]+b)*k,(r[3]+b)*k);cx.stroke()}
+  cx.restore();
+}
+/* too many photos for the template's slots: the rest go to a new page right after it */
+function capLayouts(){
+  for(let i=0;i<S.pages.length;i++){
+    const pg=S.pages[i]; if(pg.style!=="layout") continue;
+    const n=layGeom(pg).photos.length;
+    if(pg.ids.length>n){const np=newPage(pg.ids.splice(n),{chapter:pg.chapter});S.pages.splice(i+1,0,np);relayout(np);relayout(pg)}
+  }
+}
+function setPageLayout(pi,id,asNew){
+  const L=LAY[id]; if(!L) return; snap();
+  let pg;
+  if(asNew||!S.pages[pi]){pg=newPage([],{chapter:S.pages[pi]&&S.pages[pi].chapter});S.pages.splice(pi+1,0,pg);pi=pi+1}
+  else pg=S.pages[pi];
+  const prev=pg.lay||{};
+  pg.style="layout";
+  pg.lay={...LAY_DEF,story:prev.story||"",hf:prev.hf||null,bf:prev.bf||null,rules:prev.rules??true,drop:prev.drop??true,id,f:{},bg:L.bg||null,tint:L.tint||null};
+  const n=layGeom(pg).photos.length;
+  if(pg.ids.length>n) S.pages.splice(pi+1,0,newPage(pg.ids.splice(n),{chapter:pg.chapter}));
+  S.pages.forEach(p=>relayout(p)); S.sel=null; S.selText=null; S.selPage=pi; S.shapeOpen=false; render();
+  const di=displayPages().findIndex(d=>d.type==="photo"&&d.i===pi); if(di>=0) gotoPage(di);
+}
+/* small preview of a template, drawn from its grid */
+function layThumb(L){
+  const G=layGrid(L), R=G.length, C=G[0].length, g=.22, vw=C+(C-1)*g+1.2, vh=R+(R-1)*g+1.2, box={};
+  G.forEach((row,r)=>[...row].forEach((k,ci)=>{if(k===".")return;const b=box[k]||(box[k]={r0:r,r1:r,c0:ci,c1:ci});b.r0=Math.min(b.r0,r);b.r1=Math.max(b.r1,r);b.c0=Math.min(b.c0,ci);b.c1=Math.max(b.c1,ci)}));
+  const dark=L.bg&&isDark(L.bg), bg=L.bg||"#f4f2ec", ph=L.tint||(dark?"#8a8580":"#a9a6a0"), ink=dark?"#eee":"#222";
+  let h=`<svg viewBox="0 0 ${vw.toFixed(2)} ${vh.toFixed(2)}" aria-hidden="true" style="background:${bg}">`;
+  for(const [k,b] of Object.entries(box)){
+    const x=.6+b.c0*(1+g), y=.6+b.r0*(1+g), w=(b.c1-b.c0+1)+(b.c1-b.c0)*g, hh=(b.r1-b.r0+1)+(b.r1-b.r0)*g;
+    if(/[A-Z]/.test(k)) h+=`<rect x="${x}" y="${y}" width="${w}" height="${hh}" fill="${ph}"/>`;
+    else if(/[0-9]/.test(k)){for(let yy=y+.12;yy<y+hh-.05;yy+=.28)h+=`<rect x="${x}" y="${yy.toFixed(2)}" width="${w}" height=".1" fill="${ink}" opacity=".45"/>`}
+    else {const T=L.T[k],vert=T&&T.vert,big=T&&T.f.some(f=>f[0]==="title");
+      if(vert) h+=`<rect x="${x+w*.15}" y="${y}" width="${w*(big?.7:.25)}" height="${hh}" fill="${ink}" opacity="${big?.9:.5}"/>`;
+      else {const th=Math.min(hh*.55,big?.9:.25);h+=`<rect x="${x}" y="${(y+(hh-th)/2).toFixed(2)}" width="${w*(T&&T.a==="center"?1:.85)}" height="${th.toFixed(2)}" fill="${ink}" opacity="${big?.9:.5}"/>`}}
+  }
+  return h+`</svg>`;
+}
+function renderLayouts(){
+  const el=$("#layCards"); if(!el) return;
+  const pi=curPageIdx(), cur=pi>=0&&S.pages[pi]&&S.pages[pi].style==="layout"&&!$("#layNew").checked?S.pages[pi].lay.id:null;
+  el.innerHTML=LAY_GROUPS.map(g=>`<h4 class="lgh">${g}</h4><div class="lcards">`+LAYOUTS.filter(l=>l.group===g).map(l=>{
+    const n=layGrid(l).join("").replace(/[^A-Z]/g,"");const np=new Set(n).size;
+    return `<button type="button" class="lcard" data-lay="${l.id}" aria-pressed="${cur===l.id}" title="${esc(l.name)}">${layThumb(l)}<span>${esc(l.name)}</span><small>${np} photo${np===1?"":"s"}</small></button>`}).join("")+`</div>`).join("");
+}
+document.addEventListener("click",e=>{
+  const b=e.target.closest?.("[data-lay]"); if(!b) return;
+  const pi=curPageIdx(); setPageLayout(pi<0?S.pages.length-1:pi,b.dataset.lay,$("#layNew").checked||pi<0);
+});
+$("#layNew").addEventListener("change",renderLayouts);
+$("#bNewsPage").addEventListener("click",()=>{const pi=curPageIdx();setPageLayout(pi<0?S.pages.length-1:pi,"front",true)});
+/* page toolbar for a template page */
+function layToolbarHTML(pi){
+  const pg=S.pages[pi], lay=layOf(pg), G=layGeom(pg), tint=lay.tint==="bw"?"bw":lay.tint?"tint":"";
+  return `<span class="vbar"></span><select id="layPick" aria-label="Page template" title="Page template">${LAY_GROUPS.map(g=>`<optgroup label="${g}">${LAYOUTS.filter(l=>l.group===g).map(l=>`<option value="${l.id}"${l.id===lay.id?" selected":""}>${l.name}</option>`).join("")}</optgroup>`).join("")}</select>
+    <span class="lbl">Page</span><input id="layBg" type="color" value="${lay.bg||S.cfg.paper}" title="Page colour" aria-label="Page colour">${lay.bg?`<button class="btn small" type="button" data-lt="bgauto" title="Back to the paper colour">Paper</button>`:""}
+    <span class="lbl">Photos</span><select id="layTint" aria-label="Photo colour"><option value=""${!tint?" selected":""}>Natural</option><option value="bw"${tint==="bw"?" selected":""}>Black &amp; white</option><option value="tint"${tint==="tint"?" selected":""}>Tinted</option></select>${tint==="tint"?`<input id="layTintC" type="color" value="${lay.tint}" aria-label="Tint colour" title="Tint colour">`:""}
+    <span class="lbl">Fonts</span><select id="layHf" aria-label="Font for titles" title="Font for titles">${fontOptions(lay.hf,"en")}</select><select id="layBf" aria-label="Font for text" title="Font for text">${fontOptions(lay.bf,"en")}</select>
+    ${G.flows.length?`<button class="ib" type="button" data-lt="rules" aria-pressed="${!!lay.rules}" title="Thin rules between the columns"><span>Rules</span></button><button class="ib" type="button" data-lt="drop" aria-pressed="${!!lay.drop}" title="A large first letter"><span>Drop cap</span></button>`:""}`;
+}
+const ROLE_NAME={title:"Title",sub:"Subtitle",kicker:"Small line",meta:"Details",body:"Text"};
+function layFieldsHTML(pi){
+  const pg=S.pages[pi], lay=layOf(pg), G=layGeom(pg);
+  let h=`<div class="row2">`;
+  for(const sl of G.texts) sl.T.f.forEach(([role,def],i)=>{
+    const key=sl.key+i, v=lay.f[key]==null?def:lay.f[key], multi=role==="body"||String(v).includes("\n");
+    h+=`<label class="lfl">${ROLE_NAME[role]}${multi?`<textarea class="lin" data-lf="${key}" dir="auto" rows="2">${esc(v)}</textarea>`:`<input class="pgin" data-lf="${key}" dir="auto" value="${esc(v)}">`}</label>`;
+  });
+  h+=`</div>`;
+  if(G.flows.length) h+=`<div class="row2"><label class="lfl" style="flex:1 1 100%">Story<textarea class="lin" id="layStory" dir="auto" rows="5" style="width:100%" placeholder="Write the story. A blank line starts a new paragraph; start a line with ## for a subheading.">${esc(lay.story||"")}</textarea></label></div>`;
+  return h+`<div class="row2"><span class="note" id="layNote">${layNoteText(pi)}</span></div>`;
+}
+function layNoteText(pi){
+  const pg=S.pages[pi], G=layGeom(pg), F=storyFlow(pg,G,layOf(pg),false), n=G.photos.length, have=pg.ids.length;
+  return `${have}/${n} photo slots filled${have<n?" (drop photos on the page or tap them in Unused)":""} · {month} {year} {date} {place} {chapter} {book} fill in from the photos`+(F.over?` · ${F.over} line${F.over===1?"":"s"} of the story don't fit`:"");
+}
+let laySnap=null;
+$("#insp").addEventListener("input",e=>{
+  if(S.selPage==null||S.sel) return; const pg=S.pages[S.selPage]; if(!pg||pg.style!=="layout"||!pg.lay) return;
+  const t=e.target, lf=t.dataset.lf, key=lf!=null?"f"+lf:t.id;
+  if(lf==null&&!["layStory","layBg","layTintC"].includes(t.id)) return;
+  if(laySnap!==key){snap();laySnap=key}
+  if(lf!=null) pg.lay.f={...(pg.lay.f||{}),[lf]:t.value};
+  else if(t.id==="layStory") pg.lay.story=t.value;
+  else if(t.id==="layBg") pg.lay.bg=t.value;
+  else pg.lay.tint=t.value;
+  renderBook(); scheduleStrip(); const n=$("#layNote"); if(n) n.textContent=layNoteText(S.selPage);
+});
+$("#insp").addEventListener("focusout",()=>{laySnap=null});
+$("#insp").addEventListener("change",e=>{
+  if(S.selPage==null||S.sel) return; const pi=S.selPage, pg=S.pages[pi]; if(!pg||pg.style!=="layout"||!pg.lay) return;
+  const t=e.target;
+  if(t.id==="layPick"){setPageLayout(pi,t.value,false);return}
+  if(t.id==="layTint"){snap();pg.lay.tint=t.value===""?null:t.value==="bw"?"bw":(pg.lay.tint&&pg.lay.tint!=="bw"?pg.lay.tint:(LAY[pg.lay.id].tint||"#7a5c45"));render();return}
+  if(t.id==="layHf"||t.id==="layBf"){snap();pg.lay[t.id==="layHf"?"hf":"bf"]=t.value||null;render();ensureFonts().then(()=>renderBook());return}
+  if(t.id==="layBg"||t.id==="layTintC"){laySnap=null;render()}
+});
+$("#insp").addEventListener("click",e=>{
+  const b=e.target.closest("[data-lt]"); if(!b||S.selPage==null) return; const pg=S.pages[S.selPage]; if(!pg||!pg.lay) return;
+  snap(); const k=b.dataset.lt;
+  if(k==="bgauto") pg.lay.bg=null; else pg.lay[k]=!layOf(pg)[k];
+  render();
+});
+
 /* ───── templates ─────
    Walk photobook — after "Pune" by Sharvil Survase: square book, white pages, one photo per page,
      colour chapter openers per folder, running headers and big folios, the odd photo across a spread.
@@ -3336,6 +3888,7 @@ $("#coverBgIn").addEventListener("input",e=>{S.cfg.coverBg=e.target.value;render
 
 /* page styles: click empty space on a page */
 function setPageStyle(pi,style){
+  if(style==="layout"&&S.pages[pi]){setPageLayout(pi,S.pages[pi].lay?.id||"august");return}
   const pg=S.pages[pi]; if(!pg||pg.style===style) return; snap();
   const photos=pg.ids, extra=[];
   if(NOPHOTO.has(style)){ if(photos.length) extra.push(...photos); pg.ids=[] }
@@ -3350,6 +3903,7 @@ function setPageStyle(pi,style){
   S.pages.forEach(p=>relayout(p)); render();
 }
 function insertPage(pi,style){
+  if(style==="layout"||style==="front"){setPageLayout(pi,style==="front"?"front":"august",true);return}
   snap(); const g=S.pages[pi]&&S.pages[pi].chapter;
   const np=newPage([],{style,chapter:g,title:style==="chapter"?"New chapter":undefined,bg:style==="chapter"?S.cfg.palette[0]:undefined,text:""});
   S.pages.splice(pi+1,0,np); relayout(np); S.selPage=pi+1; render();
@@ -3364,11 +3918,12 @@ function pageToolbarHTML(pi){
     <input id="pgSub" class="pgin wide" type="text" dir="auto" maxlength="160" value="${esc(pg.sub||"")}" placeholder="A line about this chapter" aria-label="Chapter line">
     <input id="pgBg" type="color" value="${pg.bg||S.cfg.palette[0]}" aria-label="Chapter colour" title="Chapter colour">`;
   if(st==="poem") h+=`<span class="vbar"></span><input id="pgText" class="pgin wide" type="text" dir="auto" maxlength="200" value="${esc(pg.text||"")}" placeholder="A line of your poem" aria-label="Poem line">`;
+  if(st==="layout") h+=layToolbarHTML(pi);
   if(st==="inset") h+=`<span class="vbar"></span><span class="lbl">Size</span><input id="pgInset" type="range" min="30" max="100" value="${Math.round((pg.inset||.8)*100)}" aria-label="Photo size on the page">`;
-  h+=`<span class="vbar"></span><select id="pgInsert" aria-label="Insert a page after this one"><option value="">Insert after…</option><option value="chapter">Chapter page</option><option value="poem">Poem page</option><option value="blank">Blank page</option></select>`;
+  h+=`<span class="vbar"></span><select id="pgInsert" aria-label="Insert a page after this one"><option value="">Insert after…</option><option value="layout">Page template</option><option value="front">Headline page</option><option value="chapter">Chapter page</option><option value="poem">Poem page</option><option value="blank">Blank page</option></select>`;
   h+=`<span class="vbar"></span><button class="ib" type="button" data-shui="pg" aria-pressed="${S.shapeOpen}" title="A shape behind this page's photos">${IC.shape}<span>Background</span></button>`;
   if(!pg.ids.length) h+=`<button class="ib" type="button" data-pact="delpage" title="Delete this page">${IC.trash}</button>`;
-  return h+`<button class="ib" type="button" data-pact="close" title="Done (Esc)" aria-label="Done">${IC.close}</button>`+(S.shapeOpen?`<div class="row2">${shapeRowHTML("page:"+pi)}</div>`:"");
+  return h+`<button class="ib" type="button" data-pact="close" title="Done (Esc)" aria-label="Done">${IC.close}</button>`+(S.shapeOpen?`<div class="row2">${shapeRowHTML("page:"+pi)}</div>`:"")+(st==="layout"?layFieldsHTML(pi):"");
 }
 const insp2=$("#insp");
 insp2.addEventListener("change",e=>{
@@ -3554,8 +4109,9 @@ function setPanel(k){
   $("#app").classList.toggle("nopanel",!k);
   const h=$("#flyToggle"); h.textContent=k?"‹":"›"; h.setAttribute("aria-label",k?"Hide panel":"Show panel"); h.title=k?"Hide panel":"Show panel";
   if(k==="print") renderPrint();
-  if(k==="templates") renderTemplates();
+  if(k==="templates"){renderTemplates();renderLayouts()}
   if(k==="shapes") renderShapes();
+  if(k==="photos") renderStampInfo();
   saveUI(); requestAnimationFrame(()=>{applyZoom();scheduleMini()});
 }
 let lastPanel="photos";
@@ -3621,6 +4177,7 @@ function syncForm(){
   $("#covTr").value=c.coverTr; $("#covTrOut").textContent=c.coverTr+"%";
   $("#covColor").value=c.coverColor; $("#cTitleAuto").checked=c.titleAuto;
   document.querySelectorAll(".showTitleChk").forEach(x=>x.checked=c.showTitle!==false);
+  syncStampForm();
   $("#cTitleColor").value=c.titleAuto?coverInk():c.titleColor; $("#cTitleColor").disabled=c.titleAuto;
   fillFontSelects();
 }
@@ -3758,8 +4315,8 @@ async function loadOne({file,group}){
     cv.width=Math.round(w*s); cv.height=Math.round(h*s);
     const cx=cv.getContext("2d"); cx.imageSmoothingQuality="high"; cx.drawImage(img,0,0,cv.width,cv.height);
     const blob=await new Promise(r=>cv.toBlob(r,"image/jpeg",.85));
-    const id="p"+(++uid);
-    S.photos.set(id,{id,name:file.name,group,w,h,r:w/h,thumb:URL.createObjectURL(blob),file,weight:1});
+    const id="p"+(++uid), ex=await readExif(file);
+    S.photos.set(id,{id,name:file.name,group,w,h,r:w/h,thumb:URL.createObjectURL(blob),file,weight:1,taken:ex&&ex.taken||null,gps:ex&&ex.gps||null});
   } finally {URL.revokeObjectURL(url)}
 }
 
@@ -3787,6 +4344,9 @@ function makeSamples(){
     const pid="p"+(++uid); ids.push(pid);
     S.photos.set(pid,{id:pid,name:`frame_${gi+1}${String(k+1).padStart(2,"0")}.jpg`,group,w,h,r:w/h,thumb:cv.toDataURL("image/jpeg",.85),canvas:cv,file:null,weight:(gi===1&&k===0)||(gi===2&&k===2)?2:1});
   }));
+  const SAMPLE_WHEN=[["2026-03-14T07:",12,"Old town"],["2026-05-02T16:",40,"The coast"],["2026-05-20T21:",5,"City at night"]];
+  ids.forEach((pid,i)=>{const p=S.photos.get(pid), gi=["01 Rooftops","02 Coastline","03 Night walk"].indexOf(p.group), W=SAMPLE_WHEN[gi];
+    p.taken=W[0]+String(W[1]+i*3).padStart(2,"0").slice(-2)+":00"; p.place=W[2]; p.placeManual=true});
   const tid="t"+(++uid);
   S.photos.set(tid,{id:tid,kind:"text",name:"Text box",group:"02 Coastline",after:ids[6],text:"Two days on the coast.\nWind, salt and a borrowed camera.",r:1.5,weight:1,pt:14,align:"start",valign:"bottom",fw:400,w:0,h:0});
   S.cfg.coverImg=ids[16];
@@ -3817,6 +4377,7 @@ async function drawPage(cx,item,W,H,k){
   if(item.type==="photo"){
     const pg=item.pg, sx=item.half==="R"?c.w:0;
     const drawPS=async()=>{const sp=pg.bgShape;if(!sp)return;const R=pageShapeRect(sp,!!item.half);await drawShape(cx,sp,(R.x-sx+b)*k,(R.y+b)*k,R.w,R.h,k)};
+    if(pg.style==="layout"&&pg.lay&&pg.lay.bg){cx.fillStyle=pg.lay.bg;cx.fillRect(0,0,W,H)}
     if(pg.style!=="chapter") await drawPS();
     if(pg.style==="chapter"){
       const P=chapterParts(pg); cx.fillStyle=P.bg; cx.fillRect(0,0,W,H); await drawPS();
@@ -3842,8 +4403,12 @@ async function drawPage(cx,item,W,H,k){
         const src=await photoSource(p), pl=plOf(p,r);
         drawPhoto(cx,src,p,X,Y,RW,RH,pl,k,()=>shapePath(cx,p,X,Y,RW,RH),(pg.seed||1)+item.n);
         if(src.close) src.close();
+        const tint=layTint(pg);
+        if(tint){cx.save();shapePath(cx,p,X,Y,RW,RH);cx.clip();cx.globalCompositeOperation="color";cx.fillStyle=tint;cx.fillRect(X,Y,RW,RH);cx.restore()}
+        drawStamp(cx,p,X,Y,r.w,r.h,k);
       }
     }
+    if(pg.style==="layout") drawLayText(cx,item,k);
     const chr=chromeParts(item); if(chr){cx.globalAlpha=.8;for(const q of chr) drawLines(cx,q.L,...mm(q.x,q.y,q.w),k,ink);cx.globalAlpha=1}
     const cap=item.half==="L"?"":(item.pg.caption||"").trim();
     if(cap){

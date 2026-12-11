@@ -14,6 +14,8 @@ Everything runs in the browser. Photos are never uploaded anywhere.
 - Text boxes, a cover title and a subtitle, each with its own English and Arabic font, size, colour, bold, italic, underline, strikethrough, case, alignment, lists and spacing. Arabic is laid out right to left.
 - Shapes: 15 original generative patterns (dots, halftone, rings, waves, flow lines, arc tiles, iso cubes and more) that can sit in the photo grid, behind a text box, behind a page's photos or across the whole cover. Each has its own shape colour, background colour and opacity for both. You can also upload your own SVG shapes, which are cleaned and recoloured and stay in your browser.
 - A cover with or without a title.
+- Page templates: collages, posters and headline pages built on a grid of photo and text slots that follows the book's margins and gaps. Titles size themselves to fit, {month}, {year}, {date}, {place} and {chapter} fill in from the photos, and on headline pages a story flows from column to column with subheadings, a drop cap and column rules. Each page can have its own colour and natural, black-and-white or tinted photos.
+- Date and place stamps on photos, read from the camera data (EXIF), with film-camera, clean or label looks. Place names are looked up only when you ask.
 - Upload your own fonts (TTF, OTF, WOFF, WOFF2). They are used only in your browser.
 - A design-tool layout: icon rail with Photos, Text, Cover, Layout and Format panels; a floating toolbar for whatever you select; quick actions above the selection; edit text right on the page; undo and redo.
 - Folder tree, right-click menu, Spreads / Page / Grid views, page thumbnails, zoom and fullscreen.
