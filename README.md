@@ -23,6 +23,10 @@ Everything runs in the browser. Photos are never uploaded anywhere.
 - Templates: Walk photobook (square book, colour chapter pages, one photo per page, running headers, spreads) and Zine photobook (strict black and white with adjustable grain, full-bleed pages, small centred photos, spreads, poem lines over a brush stroke). Any page can switch style: auto grid, full bleed, centred, spread, chapter, poem or blank.
 - Print at home: presets for the Epson EcoTank L18050 (A3+ down to 4×6 in), and print sheets at the real paper size, one page or a spread per sheet, borderless or with crop marks.
 
+## Collage pages on A4
+
+`collage/index.html` is a small separate tool, in Arabic and English. It puts two album pages (145 × 200 mm by default) side by side on a landscape A4 sheet, with 1 to 9 photos per page, a choice of layouts, adjustable borders and gaps, date stamps, cut lines and a test sheet. The album is kept in the browser and can be saved as a single `.album` file. Photos are never uploaded.
+
 ## Fonts
 
 The site uses free fonts from Google Fonts. To use your own fonts, use **Upload your own font** in the app.

@@ -1,0 +1,718 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Collage pages on A4</title>
+<style>
+@page{size:A4 landscape;margin:0}
+*{box-sizing:border-box}
+:root{--u:2px;--ink:#16241f;--mat:#1f5a4b;--line:#2f6c5c;--accent:#f2c230}
+html,body{margin:0}
+body{font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background-color:var(--mat);
+ background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);
+ background-size:calc(10*var(--u)) calc(10*var(--u))}
+button,select,input{font:inherit;color:inherit}
+button,select,input[type=number]{min-height:40px;border:1px solid #b9c4bf;border-radius:6px;background:#fff;padding:0 12px}
+button{cursor:pointer}
+button:hover{border-color:var(--ink)}
+button:disabled{opacity:.45;cursor:default}
+button.main{background:var(--accent);border-color:var(--accent);font-weight:650}
+:focus-visible{outline:3px solid #5aa9ff;outline-offset:2px}
+header{background:#fff;padding:12px 16px;display:flex;flex-wrap:wrap;gap:10px 16px;align-items:end;position:sticky;top:0;z-index:5}
+header label{display:grid;gap:2px;font-size:13px}
+header input[type=number]{width:84px}
+.push{margin-inline-start:auto;display:flex;gap:8px;flex-wrap:wrap}
+#msg{flex-basis:100%;font-size:14px;margin:0}
+#msg.bad{color:#a32111;font-weight:600}
+main{padding:20px 16px 60px;display:grid;gap:28px;justify-content:center}
+.wrap{width:calc(297*var(--u))}
+.bar{color:#fff;display:flex;gap:8px;align-items:center;margin-bottom:8px;flex-wrap:wrap}
+.bar b{margin-inline-end:auto}
+.bar button,.ctl button{min-height:36px;padding:0 10px;font-size:14px;color:var(--ink)}
+.sheet{position:relative;width:calc(297*var(--u));height:calc(210*var(--u));background:#fff;overflow:hidden}
+.slot,.slot img,.cut,.dim{position:absolute}
+.slot{overflow:hidden;background:#e3e9e6}
+.slot.has{background:#fff;cursor:grab;touch-action:none}
+.slot.has:active{cursor:grabbing}
+.slot img{max-width:none;transform-origin:center;user-select:none;-webkit-user-drag:none;pointer-events:none}
+.slot .ask{position:absolute;inset:0;width:100%;height:100%;min-height:0;padding:2px;border:0;border-radius:0;background:none;font-size:14px}
+.slot.over,.slot.sel{box-shadow:0 0 0 3px var(--accent);z-index:2}
+.slot.pick{cursor:pointer}
+.slot .dpi{direction:ltr;position:absolute;left:4px;bottom:4px;background:#a32111;color:#fff;font-size:12px;padding:1px 6px;border-radius:4px;pointer-events:none}
+.cut{background:#777;pointer-events:none}
+.ctls{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:10px}
+.ctls.one{grid-template-columns:1fr}
+.ctl{color:#fff;font-size:14px;min-width:0;display:grid;gap:8px;align-content:start}
+.row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.row label{display:flex;gap:6px;align-items:center}
+.row select{min-height:36px;color:var(--ink);padding:0 6px}
+.row input[type=range]{flex:1 1 90px;min-width:80px;accent-color:var(--accent)}
+.lay{position:relative;width:40px;height:52px;min-height:0!important;padding:0!important;flex:none}
+.lay.w{width:72px;height:50px}
+.lay i{position:absolute;background:#8da39b;border-radius:1px}
+.lay[aria-pressed=true]{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)}
+.lay[aria-pressed=true] i{background:var(--ink)}
+.stage{position:relative}
+#proj{background:#163f35;color:#fff;padding:10px 16px;display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center}
+#proj button,#proj input{color:var(--ink)}
+#proj label{display:flex;gap:8px;align-items:center}
+#proj input{min-height:40px;border:1px solid #b9c4bf;border-radius:6px;padding:0 10px;width:200px;max-width:55vw}
+#saved{font-size:14px}
+#saved.bad{color:#ffd9a8;font-weight:600}
+.tools{position:absolute;z-index:4;background:#fff;color:var(--ink);border-radius:8px;padding:8px;box-shadow:0 4px 18px rgba(0,0,0,.35);font-size:14px;width:max-content;max-width:100%}
+.tools button{min-height:36px;padding:0 10px;font-size:14px}
+.tools input[type=range]{flex:0 1 120px;accent-color:#1f5a4b}
+.tools input[type=datetime-local]{min-height:36px;border:1px solid #b9c4bf;border-radius:6px;padding:0 6px}
+.stamp{position:absolute;white-space:nowrap;line-height:1.2;pointer-events:none}
+.stamp.white{color:#fff;text-shadow:0 0 calc(.8*var(--u)) rgba(0,0,0,.75)}
+.stamp.black{color:#111;text-shadow:0 0 calc(.8*var(--u)) rgba(255,255,255,.8)}
+.stamp.film{color:#ff9430;font-family:"Courier New",ui-monospace,monospace;font-weight:700;text-shadow:0 0 calc(.7*var(--u)) rgba(150,40,0,.8)}
+.stamp.label{color:#111;background:#fff;padding:.15em .5em}
+.dates{flex-basis:100%;display:flex;flex-wrap:wrap;gap:10px 16px;align-items:end}
+#tray{background:#163f35;color:#fff;padding:10px 16px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+#tray[hidden]{display:none}
+#tray button{color:var(--ink)}
+#tray .th{width:52px;height:52px;padding:0;background-size:cover;background-position:center}
+header input[type=range]{width:130px;height:40px;accent-color:#1f5a4b;margin:0}
+.add{justify-self:center}
+#lang{margin-inline-start:auto}
+/* page 1 stays on the left of the paper in both languages, so its controls stay under it */
+.ctls{direction:ltr}
+[dir=rtl] .ctl{direction:rtl}
+#test{display:none}
+.dim{font:calc(5*var(--u))/1.3 system-ui,sans-serif;text-align:center}
+@media(max-width:640px){header{position:static}.push{margin-inline-start:0}.ctls{grid-template-columns:1fr}}
+@media print{
+ :root{--u:1mm!important}
+ body{background:none}
+ header,#proj,#tray,.bar,.ctls,.add,.ask,.dpi,.tools{display:none!important}
+ main{display:block;padding:0}
+ .slot{background:none!important;z-index:auto!important;box-shadow:none!important}
+ .sheet{break-after:page;break-inside:avoid;height:209.9mm;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ .wrap.last .sheet{break-after:auto}
+ .wrap.empty{display:none}
+ body.testing main{display:none}
+ body.testing #test{display:block;break-after:auto}
+}
+</style>
+</head>
+<body>
+<div id="proj">
+  <label><span data-t="albumName"></span><input id="name" value="My album" maxlength="60"></label>
+  <button id="save" data-t="save"></button><button id="open" data-t="open"></button><button id="new" data-t="newAlbum"></button>
+  <span id="saved" role="status"></span>
+  <button id="lang" type="button"></button>
+</div>
+<header>
+  <button class="main" id="add" data-t="addPhotos"></button>
+  <label><span data-t="pw"></span><input type="number" id="w" value="145" min="50" max="148" step="0.5"></label>
+  <label><span data-t="ph"></span><input type="number" id="h" value="200" min="50" max="210" step="0.5"></label>
+  <label><span data-t="per"></span><select id="per"></select></label>
+  <label><span><span data-t="border"></span> <output id="bo">6</output> <span data-t="mm"></span></span><input type="range" id="b" value="6" min="0" max="30" step="0.5"></label>
+  <label><span><span data-t="gap"></span> <output id="go">3</output> <span data-t="mm"></span></span><input type="range" id="g" value="3" min="0" max="20" step="0.5"></label>
+  <label><span data-t="cut"></span><select id="cut"><option value="1" data-t="on"></option><option value="0" data-t="off"></option></select></label>
+  <div class="push"><button id="ptest" data-t="ptest"></button><button class="main" id="print" data-t="print"></button></div>
+  <div class="dates">
+    <label><span data-t="which"></span><select id="src"><option value="taken" data-t="dTaken"></option><option value="mod" data-t="dMod"></option><option value="any" data-t="dAny"></option></select></label>
+    <label><span data-t="dStyle"></span><select id="dfmt"></select></label>
+    <label><span data-t="tStyle"></span><select id="tfmt"></select></label>
+    <label><span data-t="look"></span><select id="look"><option value="white" data-t="white"></option><option value="black" data-t="black"></option><option value="film" data-t="film"></option><option value="label" data-t="wlabel"></option></select></label>
+    <label><span data-t="pos"></span><select id="pos"><option value="br" data-t="br"></option><option value="bl" data-t="bl"></option><option value="bc" data-t="bc"></option><option value="tr" data-t="tr"></option><option value="tl" data-t="tl"></option></select></label>
+    <label><span><span data-t="tsize"></span> <output id="so">4</output> <span data-t="mm"></span></span><input type="range" id="size" value="4" min="2" max="10" step="0.5"></label>
+  </div>
+  <p id="msg" role="status"></p>
+</header>
+<div id="tray" hidden></div>
+<main id="main"></main>
+<div class="sheet" id="test"></div>
+<input type="file" id="pfile" accept=".album" hidden>
+<input type="file" id="file" accept="image/*" multiple hidden>
+<script>
+const $=s=>document.querySelector(s), A4W=297, A4H=210, BLEED=2;
+let W=145,H=200,B=6,G=3,PER=3,tray=[],target=null,sel=null,swapping=false;
+/* ---- languages: [English, Arabic] ---- */
+const TEXT={
+ albumName:["Album name","اسم الألبوم"],
+ save:["Save project","حفظ المشروع"],
+ open:["Open project","فتح مشروع"],
+ newAlbum:["New album","ألبوم جديد"],
+ addPhotos:["Add photos","إضافة صور"],
+ pw:["Page width (mm)","عرض الصفحة (مم)"],
+ ph:["Page height (mm)","ارتفاع الصفحة (مم)"],
+ per:["Photos per page","عدد الصور في الصفحة"],
+ border:["Border:","الإطار:"],
+ gap:["Gap:","المسافة بين الصور:"],
+ cut:["Cut lines","خطوط القص"],
+ on:["On","تشغيل"],
+ ptest:["Print test sheet","طباعة ورقة تجربة"],
+ print:["Print","طباعة"],
+ which:["Which date","أي تاريخ"],
+ dTaken:["Date taken","تاريخ التصوير"],
+ dMod:["Date modified","تاريخ التعديل"],
+ dAny:["Taken, or modified if missing","التصوير، أو التعديل إذا ما وُجد"],
+ dStyle:["Date style","شكل التاريخ"],
+ tStyle:["Time style","شكل الوقت"],
+ look:["Look","المظهر"],
+ white:["White","أبيض"],
+ black:["Black","أسود"],
+ film:["Film camera orange","برتقالي كاميرا الفيلم"],
+ wlabel:["White label","ملصق أبيض"],
+ pos:["Position","المكان"],
+ br:["Bottom right","أسفل اليمين"],
+ bl:["Bottom left","أسفل اليسار"],
+ bc:["Bottom center","أسفل الوسط"],
+ tr:["Top right","أعلى اليمين"],
+ tl:["Top left","أعلى اليسار"],
+ tsize:["Text size:","حجم النص:"],
+ off:["Off","إيقاف"],
+ mm:["mm","مم"],
+ sheet:["Sheet {0}","ورقة {0}"],
+ split:["Split into two pages","تقسيم إلى صفحتين"],
+ join:["One collage across both","كولاج واحد على الصفحتين"],
+ swapPages:["Swap pages","تبديل الصفحتين"],
+ rmSheet:["Remove sheet","حذف الورقة"],
+ aSheet:["sheet {0}","الورقة {0}"],
+ aPage:["sheet {0}, page {1}","الورقة {0}، الصفحة {1}"],
+ moveHere:["Move here","انقلها هنا"],
+ addPhoto:["Add photo","إضافة صورة"],
+ aPhoto:["Photo {0} on {1}","الصورة {0}، {1}"],
+ addSheet:["Add another sheet","إضافة ورقة"],
+ photos:["Photos","عدد الصور"],
+ aCount:["Number of photos on {0}","عدد الصور، {0}"],
+ best:["Best fit","أفضل توزيع"],
+ shuffle:["Shuffle","خلط الصور"],
+ aLayout:["Layout {0} of {1} on {2}","القالب {0} من {1}، {2}"],
+ aSel:["Selected photo","الصورة المحددة"],
+ swapHint:["Click where this photo should go","اضغط على المكان الجديد للصورة"],
+ swapCancel:["Cancel swap","إلغاء التبديل"],
+ zoom:["Zoom","تكبير"],
+ whole:["Show whole photo","إظهار الصورة كاملة"],
+ fill:["Fill space","ملء المساحة"],
+ rotate:["Rotate","تدوير"],
+ swap:["Swap","تبديل"],
+ replace:["Replace","استبدال"],
+ remove:["Remove","حذف"],
+ close:["Close","إغلاق"],
+ modified:["Modified","التعديل"],
+ taken:["Taken","التصوير"],
+ showDate:["Show date","إظهار التاريخ"],
+ tray:["Not placed: {0}","صور بدون مكان: {0}"],
+ aPlace:["Place photo {0}","وضع الصورة {0}"],
+ placeAll:["Place all","وضع الكل"],
+ clear:["Clear","مسح"],
+ mSwap:["Now click the photo or empty space to swap with.","اضغط الآن على الصورة أو المكان الفارغ للتبديل."],
+ mNoMod:["Photos added before this option existed: {0}. Add the same files again to fill in the date, or click a photo to type it.","صور أُضيفت قبل وجود هذا الخيار: {0}. أضف نفس الملفات مرة ثانية ليُضاف التاريخ، أو اضغط على الصورة واكتبه."],
+ mNoTaken:["Photos with no date taken saved inside: {0}. Click a photo to type it, or choose another date.","صور ليس فيها تاريخ تصوير محفوظ: {0}. اضغط على الصورة واكتبه، أو اختر تاريخًا آخر."],
+ mTight:["Only {0} mm is left at the paper edge. Most printers cannot print the outer 3 mm, so the edge may be cut off.","الباقي عند حافة الورقة {0} مم فقط. أغلب الطابعات لا تطبع آخر 3 مم، فقد تنقص الحافة."],
+ mReady:["Two {0} mm pages on A4 landscape. Drag a photo to move it, click it for more options.","صفحتان بمقاس {0} مم على ورقة A4 بالعرض. اسحب الصورة لتحريكها، واضغط عليها لباقي الخيارات."],
+ mFilled:["Date modified added to photos already in the album: {0}.","أُضيف تاريخ التعديل لصور موجودة في الألبوم: {0}."],
+ mBad:["Could not open {0}. Save it as JPG or PNG and add it again.","تعذّر فتح {0}. احفظها بصيغة JPG أو PNG وأضفها مرة ثانية."],
+ ruler:["This ruler must measure exactly 100 mm","يجب أن يكون طول هذه المسطرة 100 مم بالضبط"],
+ tryIt:["{0} mm. Cut this out and try it in the album.","{0} مم. قص هذه الورقة وجرّبها داخل الألبوم."],
+ sKept:["Kept in this browser at {0}","محفوظ في هذا المتصفح الساعة {0}"],
+ sFail:["This browser could not keep your album. Use Save project.","تعذّر على المتصفح الاحتفاظ بالألبوم. استخدم حفظ المشروع."],
+ sReplace:["This replaces the album on screen, and its latest changes are not in a project file. Continue?","سيحل هذا محل الألبوم المفتوح، وآخر تعديلاته غير محفوظة في ملف مشروع. هل تريد المتابعة؟"],
+ sType:["Album project","مشروع ألبوم"],
+ sSaved:["Saved to {0}","تم الحفظ في {0}"],
+ sDown:["Downloaded {0}","تم تنزيل {0}"],
+ sNoSave:["The project file could not be saved. Try again and pick another folder.","تعذّر حفظ ملف المشروع. حاول مرة ثانية واختر مجلدًا آخر."],
+ sOpened:["Opened {0}","تم فتح {0}"],
+ sShort:["{0} is incomplete. Try another copy of it.","الملف {0} غير مكتمل. جرّب نسخة أخرى منه."],
+ sNot:["{0} is not an album project file.","الملف {0} ليس ملف مشروع ألبوم."],
+ sTab:["The album is already open in another tab. Changes here are only kept if you use Save project.","الألبوم مفتوح في تبويب آخر. التعديلات هنا لا تُحفظ إلا إذا استخدمت حفظ المشروع."],
+ sLost:["Your last album is back, but some photos could not be read: {0}.","رجع آخر ألبوم لك، لكن تعذّرت قراءة بعض الصور: {0}."],
+ sBack:["Your last album is back. Carry on.","رجع آخر ألبوم لك. كمّل عليه."],
+ sCant:["This browser cannot keep your album by itself. Use Save project before you close.","هذا المتصفح لا يحتفظ بالألبوم تلقائيًا. استخدم حفظ المشروع قبل الإغلاق."],
+ myAlbum:["My album","ألبومي"],
+ title:["Collage pages on A4","قوالب كولاج على A4"]
+};
+let LANG='en';
+try{LANG=localStorage.getItem('album-lang')||''}catch(e){}
+if(LANG!='ar'&&LANG!='en')LANG=/^ar/i.test(navigator.language||'')?'ar':'en';
+const T=(key,...a)=>TEXT[key][LANG=='ar'?1:0].replace(/\{(\d)\}/g,(m,i)=>a[i]);
+const iso=t=>'\u2068'+t+'\u2069',mm2=()=>'\u2066'+W+' × '+H+'\u2069'; // keep names and sizes readable inside right-to-left text
+function setLang(l){
+  const old=TEXT.myAlbum[LANG=='ar'?1:0];LANG=l;
+  try{localStorage.setItem('album-lang',l)}catch(e){}
+  applyLang();if($('#name').value==old)$('#name').value=T('myAlbum');
+  render();
+}
+function applyLang(){
+  const r=document.documentElement;r.lang=LANG;r.dir=LANG=='ar'?'rtl':'ltr';document.title=T('title');
+  document.querySelectorAll('[data-t]').forEach(e=>e.textContent=T(e.dataset.t));
+  const b=$('#lang');b.textContent=LANG=='ar'?'English':'العربية';b.lang=LANG=='ar'?'en':'ar';
+  if(said)say(...said);
+}
+/* layouts: r = stacked rows, c = side-by-side columns; each part is size:how many photos */
+const SPECS={1:['r 1:1'],
+ 2:['r 1:1 1:1','c 1:1 1:1','r 2:1 1:1','r 1:1 2:1','c 2:1 1:1','c 1:1 2:1'],
+ 3:['r 2:1 1:2','r 1:2 2:1','r 1:1 1:2','c 2:1 1:2','c 1:2 2:1','c 1:1 1:2','r 1:1 1:1 1:1','c 1:1 1:1 1:1'],
+ 4:['r 1:2 1:2','r 2:1 1:3','r 1:3 2:1','c 2:1 1:3','c 1:3 2:1','r 1:1 1:2 1:1','r 1:1 1:1 1:1 1:1','c 3:2 2:2'],
+ 5:['r 3:2 2:3','r 2:3 3:2','r 2:1 1:2 1:2','r 1:2 1:1 1:2','c 1:2 1:3','c 1:3 1:2','c 2:1 1:4','r 2:1 1:4'],
+ 6:['r 1:2 1:2 1:2','r 1:3 1:3','r 2:1 1:2 1:3','r 3:1 2:2 2:3','c 1:2 1:4','r 1:1 1:2 1:2 1:1','c 2:2 1:4'],
+ 7:['r 1:2 1:3 1:2','r 2:1 1:3 1:3','c 1:3 1:4','c 1:4 1:3','r 1:1 1:2 1:2 1:2','r 3:3 4:1 3:3'],
+ 8:['r 1:2 1:2 1:2 1:2','r 1:3 1:2 1:3','c 1:4 1:4','r 2:2 1:3 1:3','c 1:3 1:2 1:3'],
+ 9:['r 1:3 1:3 1:3','r 2:1 1:4 1:4','r 1:2 1:3 1:4','c 1:4 1:5','r 1:2 1:2 1:3 1:2','c 1:2 1:3 1:4']};
+function cells(spec){ // unit square rectangles
+  const [dir,...parts]=spec.split(' '),ps=parts.map(p=>p.split(':').map(Number)),sum=ps.reduce((a,p)=>a+p[0],0),out=[];
+  let at=0;
+  for(const [size,n] of ps){const d=size/sum;for(let i=0;i<n;i++)out.push(dir=='r'?[i/n,at,1/n,d]:[at,i/n,d,1/n]);at+=d}
+  return out;
+}
+const newPage=()=>({photos:[null],spec:SPECS[1][0],auto:true});
+function newSheet(){return{wide:false,pages:[newPage(),newPage()]}}
+let sheets=[newSheet()];
+const u=n=>`calc(${+n.toFixed(3)}*var(--u))`;
+function el(t,c,txt){const e=document.createElement(t);if(c)e.className=c;if(txt)e.textContent=txt;return e}
+function btn(txt,fn,label){const b=el('button','',txt);b.type='button';b.onclick=fn;if(label)b.setAttribute('aria-label',label);return b}
+function put(e,x,y,w,h){Object.assign(e.style,{left:u(x),top:u(y),width:u(w),height:u(h)})}
+
+function scale(){
+  const px=Math.min(1120,document.documentElement.clientWidth-32)/A4W;
+  document.documentElement.style.setProperty('--u',px+'px');
+}
+const unit=()=>parseFloat(document.documentElement.style.getPropertyValue('--u'));
+
+/* ---- date and time taken ---- */
+const z2=n=>String(n).padStart(2,'0');
+const intl=(loc,o)=>{const f=new Intl.DateTimeFormat(loc,{timeZone:'UTC',...o});return d=>f.format(Date.UTC(d.y,d.mo-1,d.d,d.h,d.mi,d.s))};
+const DATES=[null,d=>`${d.y}/${z2(d.mo)}/${z2(d.d)}`,d=>`${z2(d.d)}/${z2(d.mo)}/${d.y}`,d=>`${z2(d.mo)}/${z2(d.d)}/${d.y}`,
+ d=>`${d.y}-${z2(d.mo)}-${z2(d.d)}`,d=>`${z2(d.d)}.${z2(d.mo)}.${d.y}`,d=>`'${z2(d.y%100)} ${z2(d.mo)} ${z2(d.d)}`,
+ intl('en-GB',{day:'numeric',month:'short',year:'numeric'}),intl('en-US',{day:'numeric',month:'long',year:'numeric'}),
+ intl('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'}),intl('en-US',{month:'long',year:'numeric'}),d=>String(d.y),
+ intl('ar-u-ca-gregory-nu-arab',{day:'numeric',month:'long',year:'numeric'}),
+ intl('ar-SA-u-ca-islamic-umalqura-nu-arab',{day:'numeric',month:'long',year:'numeric'})];
+const TIMES=[null,d=>`${z2(d.h)}:${z2(d.mi)}`,d=>`${z2(d.h)}:${z2(d.mi)}:${z2(d.s)}`,d=>`${d.h%12||12}:${z2(d.mi)} ${d.h<12?'AM':'PM'}`,
+ d=>`${d.h%12||12}:${z2(d.mi)}:${z2(d.s)} ${d.h<12?'AM':'PM'}`,intl('ar-u-nu-arab',{hour:'numeric',minute:'2-digit',hour12:true})];
+let SRC='taken',DF=0,TF=0,LOOK='white',POS='br',SIZE=4;
+const dateKey=p=>SRC=='mod'||(SRC=='any'&&!p.date&&p.mod)?'mod':'date'; // date = taken, mod = modified
+const stampText=p=>{const d=p[dateKey(p)];return d&&!p.hide?[DATES[DF],TIMES[TF]].filter(Boolean).map(f=>f(d)).join('  '):''};
+function fileDate(f){if(!f.lastModified)return null;const d=new Date(f.lastModified);return{y:d.getFullYear(),mo:d.getMonth()+1,d:d.getDate(),h:d.getHours(),mi:d.getMinutes(),s:d.getSeconds()}}
+/* albums made before "date modified" existed: adding the same file again fills in its date */
+async function sameFile(blob){
+  for(const p of every())if(!p.mod&&p.blob.size==blob.size){
+    const [a,b]=(await Promise.all([p.blob.arrayBuffer(),blob.arrayBuffer()])).map(x=>new Uint8Array(x));
+    if(a.every((v,i)=>v==b[i]))return p;
+  }
+}
+function parseDate(t){
+  const m=/^(\d{4})[:\-](\d\d)[:\-](\d\d)[ T](\d\d):(\d\d)(?::(\d\d))?/.exec(t||'');if(!m)return null;
+  const [y,mo,d,h,mi,s]=m.slice(1).map(v=>+(v||0));
+  return y>0&&mo>=1&&mo<=12&&d>=1&&d<=31&&h<24&&mi<60?{y,mo,d,h,mi,s}:null;
+}
+/* read the date from the photo's EXIF block (JPEG, PNG, WebP). never guesses from the file's own date */
+async function readDate(file){
+  try{
+    const v=new DataView(await file.slice(0,1<<20).arrayBuffer()),n=v.byteLength,tag=o=>String.fromCharCode(v.getUint8(o),v.getUint8(o+1),v.getUint8(o+2),v.getUint8(o+3));
+    let at=-1;
+    if(v.getUint16(0)==0xFFD8){
+      for(let o=2;o+10<n&&v.getUint8(o)==0xFF;){const k=v.getUint8(o+1);if(k==0xDA)break;if(k==0xE1&&tag(o+4)=='Exif'){at=o+10;break}o+=2+v.getUint16(o+2)}
+    }else if(v.getUint32(0)==0x89504E47){
+      for(let o=8;o+8<n;o+=12+v.getUint32(o))if(tag(o+4)=='eXIf'){at=o+8;break}
+    }else if(tag(0)=='RIFF'&&tag(8)=='WEBP'){
+      let o=12;
+      while(o+8<file.size){const h=new DataView(await file.slice(o,o+8).arrayBuffer()),k=String.fromCharCode(...new Uint8Array(h.buffer,0,4)),len=h.getUint32(4,true);
+        if(k=='EXIF'){const b=await file.slice(o+8,o+8+len).arrayBuffer(),w=new DataView(b);return tiffDate(w,w.getUint32(0)==0x45786966?6:0)}
+        o+=8+len+(len&1)}
+    }
+    return at<0?null:tiffDate(v,at);
+  }catch(e){return null}
+}
+function tiffDate(v,b){
+  const le=v.getUint16(b)==0x4949,u16=o=>v.getUint16(b+o,le),u32=o=>v.getUint32(b+o,le);
+  const ifd=o=>{const r={};for(let i=0,n=u16(o);i<n;i++){const e=o+2+i*12;r[u16(e)]={n:u32(e+4),v:u32(e+8)}}return r};
+  const str=t=>{if(!t)return'';let s='';for(let i=0;i<Math.min(t.n,19);i++)s+=String.fromCharCode(v.getUint8(b+t.v+i));return s};
+  const a=ifd(u32(4));let x={};if(a[0x8769])try{x=ifd(a[0x8769].v)}catch(e){}
+  for(const t of [x[0x9003],x[0x9004],a[0x132]])try{const d=parseDate(str(t));if(d)return d}catch(e){}
+  return null;
+}
+const pen=document.createElement('canvas').getContext('2d');
+function drawStamp(e,p,k,r){ // r: the part of the photo that stays after cutting, in mm inside the space
+  const t=stampText(p);e.hidden=!t;if(!t)return;
+  e.className='stamp '+LOOK;e.textContent=t;e.dir=/[\u0600-\u06ff]/.test(t)?'rtl':'ltr';
+  pen.font=LOOK=='film'?'700 100px "Courier New",monospace':'100px system-ui,sans-serif';
+  const pad=Math.min(3,r.w*.05),wide=pen.measureText(t).width/100+(LOOK=='label'?1:0),f=Math.min(SIZE,(r.w-2*pad)/wide,(r.h-2*pad)/1.5);
+  const st=e.style;st.fontSize=u(Math.max(f,.5));st.left=st.right=st.top=st.bottom=st.transform='';
+  if(POS[0]=='b')st.bottom=u(k.h-r.y-r.h+pad);else st.top=u(r.y+pad);
+  if(POS[1]=='l')st.left=u(r.x+pad);else if(POS[1]=='r')st.right=u(k.w-r.x-r.w+pad);
+  else{st.left=u(r.x+r.w/2);st.transform='translateX(-50%)'}
+}
+/* where one photo sits, in mm on the sheet. edges that touch the outer cut line run past it when there is no border */
+function boxes(sh,i,spec){
+  const ox=(A4W-2*W)/2,oy=(A4H-H)/2,pw=sh.wide?2*W:W,px=sh.wide?ox:ox+i*W,e=1e-6;
+  // split the page into parts, then take half a gap off every inner side
+  const fw=pw-2*B+G,fh=H-2*B+G;
+  return cells(spec).map(([x,y,w,h])=>{
+    let X=px+B-G/2+x*fw+G/2,Y=oy+B-G/2+y*fh+G/2,cw=w*fw-G,ch=h*fh-G;
+    const o={x:X,y:Y,w:cw,h:ch,l:0,t:0,cw,ch};
+    if(!B){
+      const bx=Math.min(BLEED,ox),by=Math.min(BLEED,oy),L=x<e&&(sh.wide||i==0),R=x+w>1-e&&(sh.wide||i==1),T=y<e,D=y+h>1-e;
+      if(L){o.x-=bx;o.l=bx} if(T){o.y-=by;o.t=by}
+      o.w+=(L?bx:0)+(R?bx:0);o.h+=(T?by:0)+(D?by:0);
+    }
+    return o;
+  });
+}
+function place(p,k,img){
+  const turned=p.rot%180,nw=turned?p.nh:p.nw,nh=turned?p.nw:p.nh;
+  const lw=p.fill?k.w:k.cw,lh=p.fill?k.h:k.ch;
+  const s=(p.fill?Math.max:Math.min)(lw/nw,lh/nh)*p.zoom;
+  const cx=p.fill?k.w/2:k.l+k.cw/2,cy=p.fill?k.h/2:k.t+k.ch/2;
+  const mx=Math.abs(nw*s-lw)/2,my=Math.abs(nh*s-lh)/2;
+  p.x=Math.max(-mx,Math.min(mx,p.x));p.y=Math.max(-my,Math.min(my,p.y));
+  const w=p.nw*s,h=p.nh*s;
+  put(img,cx+p.x-w/2,cy+p.y-h/2,w,h);
+  img.style.transform=`rotate(${p.rot}deg)`;
+  p.dpi=Math.round(25.4/s);
+  const x0=Math.max(k.l,cx+p.x-nw*s/2),y0=Math.max(k.t,cy+p.y-nh*s/2),x1=Math.min(k.l+k.cw,cx+p.x+nw*s/2),y1=Math.min(k.t+k.ch,cy+p.y+nh*s/2);
+  return{x:x0,y:y0,w:x1-x0,h:y1-y0};
+}
+const ratio=p=>p.rot%180?p.nh/p.nw:p.nw/p.nh;
+/* pick the layout and order that crop the photos least */
+function bestFit(sh,i){
+  const pg=sh.pages[i],n=pg.photos.length,ph=pg.photos.filter(Boolean).sort((a,b)=>ratio(a)-ratio(b));
+  if(!ph.length)return;
+  let best=null;
+  for(const spec of SPECS[n]){
+    const ks=boxes(sh,i,spec).map((k,j)=>({j,r:Math.max(k.cw,1)/Math.max(k.ch,1)})).sort((a,b)=>a.r-b.r);
+    let score=0;ph.forEach((p,q)=>score+=Math.abs(Math.log(ratio(p)/ks[q].r)));
+    if(!best||score<best.score-1e-6)best={score,spec,ks};
+  }
+  pg.spec=best.spec;pg.photos=Array(n).fill(null);
+  ph.forEach((p,q)=>{reset(p);pg.photos[best.ks[q].j]=p});
+}
+function setCount(sh,i,n){
+  const pg=sh.pages[i],ph=pg.photos.filter(Boolean);
+  tray.push(...ph.splice(n));
+  while(ph.length<n&&tray.length)ph.push(tray.shift());
+  while(ph.length<n)ph.push(null);
+  pg.photos=ph;pg.spec=SPECS[n][0];bestFit(sh,i);
+}
+/* fill empty places in order, then add sheets */
+function pour(list){
+  list=[...list];
+  const into=(sh,i)=>{
+    const pg=sh.pages[i];let hit=false;
+    if(pg.auto){
+      const ph=pg.photos.filter(Boolean);
+      while(ph.length<PER&&list.length){ph.push(list.shift());hit=true}
+      if(hit){pg.photos=ph;pg.spec=SPECS[ph.length][0]}
+    }else pg.photos.forEach((p,j)=>{if(!p&&list.length){pg.photos[j]=list.shift();reset(pg.photos[j])}});
+    if(hit)bestFit(sh,i);
+  };
+  for(const sh of sheets)sh.pages.forEach((_,i)=>into(sh,i));
+  while(list.length){const sh=newSheet();sheets.push(sh);into(sh,0);into(sh,1)}
+}
+function setWide(sh){
+  const ph=sh.pages.flatMap(p=>p.photos).filter(Boolean);
+  sh.wide=!sh.wide;
+  if(sh.wide){tray.push(...ph.splice(9));sh.pages=[newPage()]}
+  else sh.pages=[newPage(),newPage()];
+  const half=sh.wide?ph.length:Math.ceil(ph.length/2);
+  sh.pages.forEach((pg,i)=>{const a=i?ph.slice(half):ph.slice(0,half);if(a.length){pg.photos=a;pg.spec=SPECS[a.length][0];pg.auto=false;bestFit(sh,i)}});
+}
+function cuts(sheet,wide){
+  if($('#cut').value=='0')return;
+  const ox=(A4W-2*W)/2, oy=(A4H-H)/2, t=.2;
+  const add=(x,y,w,h)=>{const c=el('div','cut');put(c,x,y,w,h);sheet.append(c)};
+  // lines sit just outside the page and run to the paper edge, so a ruler can line up with them
+  add(ox-t,0,t,A4H); add(A4W-ox,0,t,A4H);
+  add(0,oy-t,A4W,t); add(0,A4H-oy,A4W,t);
+  add(A4W/2-t/2,0,t,oy-t); add(A4W/2-t/2,A4H-oy+t,t,oy-t);
+}
+function render(){
+  const m=$('#main');m.textContent='';
+  const lastFull=sheets.map(s=>s.pages.some(p=>p.photos.some(Boolean))).lastIndexOf(true);
+  sheets.forEach((sh,n)=>{
+    const full=sh.pages.some(p=>p.photos.some(Boolean));
+    const wrap=el('div','wrap'+(full?'':' empty')+(n==lastFull?' last':''));
+    const bar=el('div','bar');bar.append(el('b','',T('sheet',n+1)));
+    bar.append(btn(T(sh.wide?'split':'join'),()=>{sel=null;setWide(sh);render()}));
+    if(!sh.wide)bar.append(btn(T('swapPages'),()=>{sel=null;sh.pages.reverse();render()}));
+    if(sheets.length>1)bar.append(btn(T('rmSheet'),()=>{sel=null;tray.push(...sh.pages.flatMap(p=>p.photos).filter(Boolean));sheets.splice(n,1);render()}));
+    const sheet=el('div','sheet'),stage=el('div','stage'),ctls=el('div','ctls'+(sh.wide?' one':''));
+    let tools=null;
+    sh.pages.forEach((pg,i)=>{
+      const ks=boxes(sh,i,pg.spec),name=sh.wide?T('aSheet',n+1):T('aPage',n+1,i+1);
+      pg.photos.forEach((p,j)=>{
+        const k=ks[j],on=sel&&sel.pg==pg&&sel.j==j,slot=el('div','slot'+(p?' has':'')+(on?' sel':'')+(swapping?' pick':''));
+        put(slot,k.x,k.y,Math.max(k.w,0),Math.max(k.h,0));
+        slot.ondragover=e=>{e.preventDefault();slot.classList.add('over')};
+        slot.ondragleave=()=>slot.classList.remove('over');
+        slot.ondrop=e=>{e.preventDefault();e.stopPropagation();target={pg,j};load(e.dataTransfer.files)};
+        const tap=()=>{
+          if(swapping&&sel){const a=sel.pg.photos[sel.j];sel.pg.photos[sel.j]=pg.photos[j];pg.photos[j]=a;reset(a);reset(sel.pg.photos[sel.j]);swapping=false;sel={pg,j}}
+          else sel={pg,j};
+          render();
+        };
+        if(!p)slot.append(Object.assign(btn(T(swapping?'moveHere':'addPhoto'),()=>{if(swapping)tap();else{target={pg,j};$('#file').click()}}),{className:'ask'}));
+        else{
+          const img=el('img');img.src=p.url;img.alt='';slot.append(img);
+          const tag=el('span','dpi'),st=el('div','stamp');slot.append(st,tag);
+          const upd=()=>{drawStamp(st,p,k,place(p,k,img));tag.hidden=p.dpi>=150;tag.textContent=p.dpi+' dpi';touch()};
+          upd();if(on)tools=photoTools(sh,i,j,p,upd,slot);
+          slot.tabIndex=0;slot.setAttribute('role','button');slot.setAttribute('aria-label',T('aPhoto',j+1,name));
+          slot.onkeydown=e=>{if(e.key=='Enter'||e.key==' '){e.preventDefault();tap()}};
+          let d=null;
+          slot.onpointerdown=e=>{d=[e.clientX,e.clientY,p.x,p.y];slot.setPointerCapture(e.pointerId)};
+          slot.onpointermove=e=>{if(!d||swapping)return;p.x=d[2]+(e.clientX-d[0])/unit();p.y=d[3]+(e.clientY-d[1])/unit();upd()};
+          slot.onpointerup=()=>{if(d){d=null;tap()}};
+          slot.onpointercancel=()=>{d=null};
+        }
+        sheet.append(slot);
+      });
+      ctls.append(pageControls(sh,i,name));
+    });
+    cuts(sheet);stage.append(sheet);if(tools)stage.append(tools);wrap.append(bar,stage,ctls);m.append(wrap);
+  });
+  const a=btn(T('addSheet'),()=>{sheets.push(newSheet());render()});a.className='add';m.append(a);
+  drawTray();status();float();
+}
+function pageControls(sh,i,name){
+  const pg=sh.pages[i],c=el('div','ctl'),n=pg.photos.length,r1=el('div','row'),r2=el('div','row');
+  const lab=el('label','',T('photos')),s=el('select');
+  for(let q=1;q<=9;q++)s.add(new Option(q,q,false,q==n));
+  s.setAttribute('aria-label',T('aCount',name));
+  s.onchange=()=>{sel=null;pg.auto=false;setCount(sh,i,+s.value);render()};
+  lab.append(s);
+  r1.append(lab,btn(T('best'),()=>{sel=null;bestFit(sh,i);render()}),
+    btn(T('shuffle'),()=>{sel=null;const a=pg.photos;for(let q=a.length-1;q>0;q--){const r=Math.random()*(q+1)|0;[a[q],a[r]]=[a[r],a[q]]}a.forEach(reset);render()}));
+  SPECS[n].forEach((spec,q)=>{
+    const b=btn('',()=>{pg.auto=false;pg.spec=spec;pg.photos.forEach(reset);render()},T('aLayout',q+1,SPECS[n].length,name));
+    b.className='lay'+(sh.wide?' w':'');b.setAttribute('aria-pressed',spec==pg.spec);
+    cells(spec).forEach(([x,y,w,h])=>{const e=el('i');Object.assign(e.style,{left:8+x*84+'%',top:8+y*84+'%',width:`calc(${w*84}% - 2px)`,height:`calc(${h*84}% - 2px)`});b.append(e)});
+    r2.append(b);
+  });
+  c.append(r1,r2);
+  return c;
+}
+/* the options that float above the selected photo */
+function photoTools(sh,i,j,p,upd,slot){
+  const pg=sh.pages[i],r=el('div','tools row');r.slot_=slot;
+  r.setAttribute('role','toolbar');r.setAttribute('aria-label',T('aSel'));
+  if(swapping){r.append(T('swapHint'),btn(T('swapCancel'),()=>{swapping=false;render()}));return r}
+  const z=el('input');
+  z.type='range';z.min=1;z.max=4;z.step=.01;z.value=p.zoom;z.setAttribute('aria-label',T('zoom'));
+  z.oninput=()=>{p.zoom=+z.value;upd()};
+  r.append(T('zoom'),z,btn(T(p.fill?'whole':'fill'),()=>{p.fill=!p.fill;reset(p);render()}),
+    btn(T('rotate'),()=>{p.rot=(p.rot+90)%360;reset(p);render()}),
+    btn(T('swap'),()=>{swapping=true;render()}),
+    btn(T('replace'),()=>{target={pg,j};$('#file').click()}),
+    btn(T('remove'),()=>{sel=null;if(pg.auto&&pg.photos.length>1){pg.photos.splice(j,1);pg.spec=SPECS[pg.photos.length][0];bestFit(sh,i)}else pg.photos[j]=null;render()}),
+    btn(T('close'),()=>{sel=null;render()}));
+  if(DF||TF){
+    const key=dateKey(p),d=p[key],lab=el('label','',T(key=='mod'?'modified':'taken')),t=el('input');t.type='datetime-local';t.step=1;
+    if(d)t.value=`${String(d.y).padStart(4,'0')}-${z2(d.mo)}-${z2(d.d)}T${z2(d.h)}:${z2(d.mi)}:${z2(d.s)}`;
+    t.onchange=()=>{p[key]=parseDate(t.value);upd();status()};
+    const h=el('label','',T('showDate')),c=el('input');c.type='checkbox';c.checked=!p.hide;c.onchange=()=>{p.hide=!c.checked;upd();status()};
+    lab.append(t);h.prepend(c);r.append(lab,h);
+  }
+  return r;
+}
+/* keep the options above the photo, and in view when the photo's top is scrolled away */
+function float(){
+  const t=$('.tools');if(!t)return;
+  const s=t.slot_.getBoundingClientRect(),g=t.parentNode.getBoundingClientRect(),h=$('header');
+  const top=getComputedStyle(h).position=='sticky'?h.getBoundingClientRect().bottom:0;
+  const y=Math.min(Math.max(s.top-t.offsetHeight-8,top+6),Math.max(s.bottom-t.offsetHeight,s.top-t.offsetHeight-8));
+  t.style.top=y-g.top+'px';
+  t.style.left=Math.max(0,Math.min(s.left-g.left+(s.width-t.offsetWidth)/2,g.width-t.offsetWidth))+'px';
+}
+function drawTray(){
+  const t=$('#tray');t.textContent='';t.hidden=!tray.length;if(!tray.length)return;
+  t.append(el('span','',T('tray',tray.length)));
+  tray.forEach((p,q)=>{const b=btn('',()=>{
+    if(sel){const old=sel.pg.photos[sel.j];tray.splice(q,1);if(old)tray.push(old);reset(p);sel.pg.photos[sel.j]=p}
+    else pour(tray.splice(q,1));
+    render()},T('aPlace',q+1));b.className='th';b.style.backgroundImage=`url(${p.url})`;t.append(b)});
+  t.append(btn(T('placeAll'),()=>{sel=null;pour(tray.splice(0));render()}),btn(T('clear'),()=>{tray=[];render()}));
+}
+function reset(p){if(p){p.x=p.y=0;p.zoom=1}}
+let note=null;
+function status(){
+  touch();
+  const miss=DF||TF?sheets.flatMap(s=>s.pages.flatMap(p=>p.photos)).filter(p=>p&&!p[dateKey(p)]&&!p.hide).length:0;
+  const ox=(A4W-2*W)/2, oy=(A4H-H)/2, e=$('#msg');
+  const tight=Math.min(ox,oy)<3;
+  e.className=note||tight?'bad':'';
+  e.textContent=note?T(...note):swapping?T('mSwap'):miss?T(SRC=='mod'?'mNoMod':'mNoTaken',miss):tight?T('mTight',Math.min(ox,oy).toFixed(1)):T('mReady',mm2());
+  $('#print').disabled=!sheets.some(s=>s.pages.some(p=>p.photos.some(Boolean)));
+}
+async function load(files){
+  const pf=[...files].find(f=>/\.album$/i.test(f.name));if(pf)return openProject(pf);
+  note=null;const got=[],bad=[];let filled=0;
+  for(const f of files){
+    let blob;try{blob=new Blob([await f.arrayBuffer()],{type:f.type})}catch(e){bad.push(f.name);continue}
+    const old=!target&&await sameFile(blob);if(old){old.mod=fileDate(f);filled++;continue}
+    const url=URL.createObjectURL(blob),im=new Image();im.src=url;
+    try{await im.decode();got.push({id:newId(),blob,url,date:await readDate(blob),mod:fileDate(f),nw:im.naturalWidth,nh:im.naturalHeight,x:0,y:0,zoom:1,rot:0,fill:true})}
+    catch(e){URL.revokeObjectURL(url);bad.push(f.name)}
+  }
+  if(target&&got.length)target.pg.photos[target.j]=got.shift();
+  target=null;swapping=false;sel=null;
+  pour(got);
+  if(filled)note=['mFilled',filled];
+  if(bad.length)note=['mBad',bad.map(iso).join(', ')];
+  render();
+}
+function testSheet(){
+  const t=$('#test'),ox=(A4W-2*W)/2,oy=(A4H-H)/2;t.textContent='';
+  const add=(x,y,w,h)=>{const c=el('div','cut');put(c,x,y,w,h);t.append(c)};
+  cutsAlways(add,ox,oy);
+  add(A4W/2-.1,oy,.2,H);
+  for(let i=0;i<=100;i++)add(ox+(W-100)/2+i-.1,oy+40,.2,i%10?3:7);
+  const txt=(s,x,y,w)=>{const d=el('div','dim',s);put(d,x,y,w,20);t.append(d)};
+  txt(T('ruler'),ox,oy+52,W);
+  txt(mm2()+' '+T('mm'),ox,oy+H/2,W);
+  txt(T('tryIt',mm2()),ox+W,oy+H/2,W);
+}
+function cutsAlways(add,ox,oy){add(ox-.2,0,.2,A4H);add(A4W-ox,0,.2,A4H);add(0,oy-.2,A4W,.2);add(0,A4H-oy,A4W,.2)}
+$('#add').onclick=()=>{target=null;$('#file').click()};
+$('#file').onchange=e=>{const f=[...e.target.files];e.target.value='';load(f)};
+for(let q=1;q<=9;q++)$('#per').add(new Option(q,q,false,q==PER));
+$('#per').onchange=e=>{ // lay every photo out again, in order
+  PER=+e.target.value;sel=null;swapping=false;note=null;
+  const all=sheets.flatMap(s=>s.pages.flatMap(p=>p.photos)).filter(Boolean).concat(tray);
+  tray=[];sheets=[newSheet()];pour(all);render()};
+for(const [id,max] of [['w',148],['h',210]])$('#'+id).onchange=e=>{
+  const v=Math.max(50,Math.min(max,parseFloat(e.target.value)||50));e.target.value=v;
+  if(id=='w')W=v;else H=v;note=null;render()};
+$('#b').oninput=e=>{B=+e.target.value;$('#bo').textContent=B;render()};
+$('#g').oninput=e=>{G=+e.target.value;$('#go').textContent=G;render()};
+$('#cut').onchange=render;
+const now=new Date(),sample={y:now.getFullYear(),mo:now.getMonth()+1,d:now.getDate(),h:14,mi:5,s:9};
+DATES.forEach((f,q)=>$('#dfmt').add(new Option(f?iso(f(sample)):'',q)));
+TIMES.forEach((f,q)=>$('#tfmt').add(new Option(f?iso(f(sample)):'',q)));
+$('#dfmt').options[0].dataset.t=$('#tfmt').options[0].dataset.t='off';
+$('#src').onchange=e=>{SRC=e.target.value;note=null;render()};
+$('#dfmt').onchange=e=>{DF=+e.target.value;render()};
+$('#tfmt').onchange=e=>{TF=+e.target.value;render()};
+$('#look').onchange=e=>{LOOK=e.target.value;render()};
+$('#pos').onchange=e=>{POS=e.target.value;render()};
+$('#size').oninput=e=>{SIZE=+e.target.value;$('#so').textContent=SIZE;render()};
+addEventListener('scroll',float,{passive:true});
+$('#print').onclick=()=>window.print();
+$('#ptest').onclick=()=>{testSheet();document.body.classList.add('testing');window.print()};
+addEventListener('afterprint',()=>document.body.classList.remove('testing'));
+addEventListener('dragover',e=>e.preventDefault());
+addEventListener('drop',e=>{e.preventDefault();target=null;load(e.dataTransfer.files)});
+addEventListener('resize',()=>{scale();float()});
+addEventListener('keydown',e=>{if(e.key=='Escape'&&(sel||swapping)){swapping=false;sel=null;render()}});
+
+/* ---- saving ----
+   1. every change is kept in this browser (IndexedDB)
+   2. "Save project" writes one .album file: "ALB1", header length, JSON header, then the photo files */
+const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,10);
+const every=()=>sheets.flatMap(s=>s.pages.flatMap(p=>p.photos)).filter(Boolean).concat(tray);
+function snapshot(){
+  const photos={};
+  for(const p of every())photos[p.id]={nw:p.nw,nh:p.nh,x:p.x,y:p.y,zoom:p.zoom,rot:p.rot,fill:p.fill,date:p.date||null,mod:p.mod||null,hide:!!p.hide,type:p.blob.type,size:p.blob.size};
+  return{v:1,name:$('#name').value,W,H,B,G,PER,cut:$('#cut').value,SRC,DF,TF,LOOK,POS,SIZE,photos,tray:tray.map(p=>p.id),
+    sheets:sheets.map(s=>({wide:s.wide,pages:s.pages.map(p=>({spec:p.spec,auto:p.auto,photos:p.photos.map(q=>q&&q.id)}))}))};
+}
+function restore(o,blobs){
+  if(!o||o.v!=1||!Array.isArray(o.sheets))throw new Error('format');
+  const made={},get=id=>{const m=o.photos[id],b=blobs[id];if(!m||!b)return null;return made[id]||(made[id]={...m,id,blob:b,url:URL.createObjectURL(b)})};
+  const sh=o.sheets.map(s=>({wide:!!s.wide,pages:s.pages.map(p=>{
+    const ph=p.photos.map(id=>id&&get(id)),n=ph.length;
+    return{photos:ph,auto:!!p.auto,spec:SPECS[n].includes(p.spec)?p.spec:SPECS[n][0]}})}));
+  const old=every(),tr=o.tray.map(get).filter(Boolean);
+  sheets=sh.length?sh:[newSheet()];tray=tr;sel=null;swapping=false;target=null;note=null;
+  old.forEach(p=>URL.revokeObjectURL(p.url));
+  ({W,H,B,G,PER,SRC='taken',DF,TF,LOOK,POS,SIZE}=o);
+  for(const [id,v] of Object.entries({name:o.name,w:W,h:H,b:B,g:G,per:PER,cut:o.cut,src:SRC,dfmt:DF,tfmt:TF,look:LOOK,pos:POS,size:SIZE}))$('#'+id).value=v;
+  $('#bo').textContent=B;$('#go').textContent=G;$('#so').textContent=SIZE;
+  render();
+}
+let db=null,ready=false,timer=0,lastAuto='',lastFile='',stored=new Set(),busy=Promise.resolve(),handle=null;
+const req=r=>new Promise((ok,no)=>{r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
+let said=null;
+function say(key,bad,...a){said=[key,bad,...a];const e=$('#saved');e.textContent=T(key,...a);e.className=bad?'bad':''}
+function touch(){if(!ready)return;clearTimeout(timer);timer=setTimeout(autosave,500)}
+function autosave(){
+  clearTimeout(timer);timer=0;
+  if(!db)return busy;
+  return busy=busy.then(async()=>{
+    const snap=snapshot(),js=JSON.stringify(snap);if(js==lastAuto)return;
+    const list=every(),keep=new Set(list.map(p=>p.id));
+    try{
+      const t=db.transaction(['photos','state'],'readwrite'),ph=t.objectStore('photos');
+      const end=new Promise((ok,no)=>{t.oncomplete=ok;t.onabort=t.onerror=()=>no(t.error||new Error('storage'))});
+      for(const p of list)if(!stored.has(p.id))ph.put(p.blob,p.id);
+      for(const id of stored)if(!keep.has(id))ph.delete(id);
+      t.objectStore('state').put(js,'current');
+      await end;stored=keep;lastAuto=js;
+      const d=new Date();say('sKept',false,`${z2(d.getHours())}:${z2(d.getMinutes())}`);
+    }catch(e){say('sFail',true)}
+  });
+}
+const hasPhotos=()=>every().length>0;
+const okToReplace=()=>!hasPhotos()||JSON.stringify(snapshot())==lastFile||confirm(T('sReplace'));
+async function saveProject(){
+  const snap=snapshot(),js=JSON.stringify(snap),ids=Object.keys(snap.photos),by=Object.fromEntries(every().map(p=>[p.id,p.blob]));
+  snap.order=ids;
+  const head=new TextEncoder().encode(JSON.stringify(snap)),len=new Uint8Array(4);new DataView(len.buffer).setUint32(0,head.length,true);
+  const out=new Blob(['ALB1',len,head,...ids.map(id=>by[id])],{type:'application/octet-stream'});
+  const fname=(snap.name.replace(/[^\p{L}\p{N}._ -]/gu,'').trim()||T('myAlbum'))+'.album';
+  try{
+    if(window.showSaveFilePicker){
+      if(!handle||handle.for!=fname){const h=await showSaveFilePicker({suggestedName:fname,types:[{description:T('sType'),accept:{'application/octet-stream':['.album']}}]});handle={h,for:fname}}
+      const w=await handle.h.createWritable();await w.write(out);await w.close();
+      say('sSaved',false,iso(handle.h.name));
+    }else{
+      const a=el('a');a.href=URL.createObjectURL(out);a.download=fname;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000);
+      say('sDown',false,iso(fname));
+    }
+    lastFile=js;
+  }catch(e){if(e.name!='AbortError'){handle=null;say('sNoSave',true)}}
+}
+async function readProject(f){
+  if(await f.slice(0,4).text()!='ALB1')throw new Error('format');
+  const n=new DataView(await f.slice(4,8).arrayBuffer()).getUint32(0,true),o=JSON.parse(await f.slice(8,8+n).text()),blobs={};
+  let at=8+n;
+  for(const id of o.order){const m=o.photos[id];if(at+m.size>f.size)throw new Error('short');blobs[id]=new Blob([await f.slice(at,at+m.size).arrayBuffer()],{type:m.type});at+=m.size}
+  delete o.order;return[o,blobs];
+}
+async function openProject(f){
+  if(!okToReplace())return;
+  try{restore(...await readProject(f));handle=null;lastFile=JSON.stringify(snapshot());say('sOpened',false,iso(f.name))}
+  catch(e){say(e.message=='short'?'sShort':'sNot',true,iso(f.name))}
+}
+$('#save').onclick=saveProject;
+$('#open').onclick=()=>$('#pfile').click();
+$('#pfile').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)openProject(f)};
+$('#new').onclick=()=>{if(!okToReplace())return;every().forEach(p=>URL.revokeObjectURL(p.url));sheets=[newSheet()];tray=[];sel=null;swapping=false;note=null;handle=null;lastFile='';$('#name').value=T('myAlbum');render()};
+$('#name').oninput=touch;
+addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()=='s'){e.preventDefault();saveProject()}});
+addEventListener('visibilitychange',()=>{if(document.hidden&&timer)autosave()});
+addEventListener('beforeunload',e=>{
+  if(hasPhotos()&&JSON.stringify(snapshot())!=lastAuto&&JSON.stringify(snapshot())!=lastFile){if(db)autosave();e.preventDefault();e.returnValue=''}});
+$('#lang').onclick=()=>setLang(LANG=='ar'?'en':'ar');
+async function start(){
+  applyLang();$('#name').value=T('myAlbum');scale();render();
+  try{
+    // only one open tab may keep the album, so two tabs cannot overwrite each other
+    if(navigator.locks&&!await new Promise(ok=>navigator.locks.request('album-tool',{ifAvailable:true},l=>{ok(!!l);return l&&new Promise(()=>{})})))
+      {say('sTab',true);return}
+    const r=indexedDB.open('album-tool',1);
+    r.onupgradeneeded=()=>{r.result.createObjectStore('photos');r.result.createObjectStore('state')};
+    const d=await req(r),t=d.transaction(['photos','state']),js=await req(t.objectStore('state').get('current'));
+    if(js){
+      const ps=d.transaction('photos').objectStore('photos'),[ks,vs]=await Promise.all([req(ps.getAllKeys()),req(ps.getAll())]);
+      if(!hasPhotos()){
+        const o=JSON.parse(js);restore(o,Object.fromEntries(ks.map((k,i)=>[k,vs[i]])));
+        const lost=Object.keys(o.photos).length-every().length;
+        if(hasPhotos())say(lost?'sLost':'sBack',lost,lost);
+      }
+      stored=new Set(ks);
+    }
+    db=d;lastAuto=JSON.stringify(snapshot());
+    navigator.storage?.persist?.().catch(()=>{});
+  }catch(e){say('sCant',true)}
+  ready=true;if(hasPhotos())touch();
+}
+start();
+</script>
+</body>
+</html>
