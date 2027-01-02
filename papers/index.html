@@ -98,6 +98,40 @@ function sizePage(c,s){
   <section class="card">${draw(s===a4?[s]:[s,a4])}<p class="mut">${s===a4?'':'الإطار المتقطع: A4 للمقارنة.'}</p></section></div>
   <section><h2>مقاسات قريبة</h2><div class="card">${near.map(x=>row(c,x)).join('')}</div></section>`;
 }
+// كم قطعة تتسع داخل ورقة: شبكة واحدة، أو قسمان بقصّة مستقيمة باتجاهين مختلفين
+function pack(W,H,w,h){
+  const T=.5, n=(L,l)=>Math.floor((L+T)/l);
+  let best={count:0,blocks:[]};
+  const block=(x,y,bw,bh,pw,ph)=>({x,y,pw,ph,cols:n(bw,pw),rows:n(bh,ph)});
+  const take=(...bs)=>{const blocks=bs.filter(b=>b.cols>0&&b.rows>0),count=blocks.reduce((t,b)=>t+b.cols*b.rows,0);if(count>best.count)best={count,blocks}};
+  for(const [a,b,c,d] of [[w,h,h,w],[h,w,w,h]]){
+    for(let i=n(W,a);i>=0;i--)take(block(0,0,i*a,H,a,b),block(i*a,0,W-i*a,H,c,d));
+    for(let j=n(H,b);j>=0;j--)take(block(0,0,W,j*b,a,b),block(0,j*b,W,H-j*b,c,d));
+  }
+  return best;
+}
+function fitSection(A,B){
+  const [small,big]=area(A)<=area(B)?[A,B]:[B,A];
+  // نعرض الورقة الكبيرة بوضعها المعتاد
+  const W=big[2],H=big[3],r=pack(W,H,small[2],small[3]);
+  const name=s=>`<span class="n">${s[1]}</span>`;
+  if(!r.count)return `<section><h2>كم مرة تتسع؟</h2><div class="card"><p>لا يتسع المقاس ${name(small)} داخل ${name(big)} دون قصّه.</p></div></section>`;
+  const used=Math.min(100,r.count*small[2]*small[3]/(W*H)*100), k=320/Math.max(W,H);
+  let g='',num_=0;
+  for(const b of r.blocks){
+    const x=b.x*k,y=b.y*k,pw=b.pw*k,ph=b.ph*k,bw=Math.min(b.cols*pw,W*k-x),bh=Math.min(b.rows*ph,H*k-y);
+    g+=`<rect x="${x}" y="${y}" width="${bw}" height="${bh}" style="fill:var(--card)"/><rect x="${x}" y="${y}" width="${bw}" height="${bh}" style="fill:var(--acc);fill-opacity:.16"/>`;
+    let d='';
+    for(let i=0;i<=b.cols;i++)d+=`M${Math.min(x+i*pw,x+bw)} ${y}v${bh}`;
+    for(let j=0;j<=b.rows;j++)d+=`M${x} ${Math.min(y+j*ph,y+bh)}h${bw}`;
+    g+=`<path d="${d}" style="fill:none;stroke:var(--acc);stroke-width:${Math.min(1.5,Math.min(pw,ph)/6)}"/>`;
+    if(r.count<=64)for(let j=0;j<b.rows;j++)for(let i=0;i<b.cols;i++)g+=`<text x="${x+(i+.5)*pw}" y="${y+(j+.5)*ph}" text-anchor="middle" dominant-baseline="central" style="fill:var(--ink);font-size:${Math.min(16,Math.min(pw,ph)*.45)}px">${++num_}</text>`;
+  }
+  return `<section><h2>كم مرة تتسع؟</h2><div class="card">
+  <p>عدد قطع ${name(small)} داخل ورقة ${name(big)}: <b id="fitn" style="font-size:1.8rem;color:var(--acc)">${r.count}</b></p>
+  <svg viewBox="-2 -2 ${W*k+4} ${H*k+4}" width="${W*k+4}" height="${H*k+4}" role="img" aria-label="مخطط القص: ${r.count} قطعة"><defs><pattern id="waste" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" style="stroke:var(--mut);stroke-width:1.5;stroke-opacity:.5"/></pattern></defs><rect width="${W*k}" height="${H*k}" fill="url(#waste)"/>${g}<rect width="${W*k}" height="${H*k}" style="fill:none;stroke:var(--ink);stroke-width:1.5"/></svg>
+  <p class="mut">المستغل من الورقة ${used.toFixed(1)}% · الهدر ${(100-used).toFixed(1)}% (المنطقة المخططة).<br>الخطوط هي أماكن القص. لا يشمل الحساب هامش النزف أو سماكة القص.</p></div></section>`;
+}
 function compare(a,b){
   const parse=v=>{const [k,s]=(v||'').split('.');return size(k,s)?[k,s]:null};
   a=parse(a)||['a','a4'];b=parse(b)||['a','a3'];
@@ -112,6 +146,7 @@ function compare(a,b){
   ${[['العرض',2],['الارتفاع',3]].map(([l,i])=>`<tr><th>${l}</th><td><span class="d">${num(A[i],unit)}</span></td><td><span class="d">${num(B[i],unit)}</span></td><td>${pct(A[i],B[i])}</td></tr>`).join('')}
   <tr><th>المساحة m²</th><td>${+area(A).toFixed(4)}</td><td>${+area(B).toFixed(4)}</td><td>${pct(area(A),area(B))}</td></tr>
   <tr><th>النسبة</th><td>${ratio(A)}</td><td>${ratio(B)}</td><td></td></tr></tbody></table></section>
+  ${fitSection(A,B)}
   <section><h2>مقارنات شائعة</h2>${pop.map(p=>`<a class="chip" href="#/compare/${p[0]}/${p[1]}"><span class="n">${nm(p[0])} → ${nm(p[1])}</span></a> `).join('')}</section>`;
 }
 const L=(k,s,t)=>`<a class="more" style="margin:0" href="#/${k}/${s}">${t}</a>`;
