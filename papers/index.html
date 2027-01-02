@@ -9,10 +9,21 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;700&display=swap">
 <style>
 /* خط ثمانية: يُستخدم من جهاز الزائر إن كان مثبتًا. رخصته لا تسمح برفع ملفاته أو استضافتها. */
+@font-face{font-family:TS;font-weight:300;src:local("Thmanyah Sans Light"),local("thmanyah sans Light"),local("ThmanyahSans-Light"),local("thmanyahsans-Light")}
 @font-face{font-family:TS;font-weight:400;src:local("Thmanyah Sans Regular"),local("thmanyah sans Regular"),local("ThmanyahSans-Regular"),local("thmanyahsans-Regular")}
 @font-face{font-family:TS;font-weight:500;src:local("Thmanyah Sans Medium"),local("thmanyah sans Medium"),local("ThmanyahSans-Medium"),local("thmanyahsans-Medium")}
 @font-face{font-family:TS;font-weight:700;src:local("Thmanyah Sans Bold"),local("thmanyah sans Bold"),local("ThmanyahSans-Bold"),local("thmanyahsans-Bold")}
+@font-face{font-family:TS;font-weight:900;src:local("Thmanyah Sans Black"),local("thmanyah sans Black"),local("ThmanyahSans-Black"),local("thmanyahsans-Black")}
+@font-face{font-family:TD;font-weight:300;src:local("Thmanyah Serif Display Light"),local("thmanyah serif display Light"),local("ThmanyahSerifDisplay-Light"),local("thmanyahserifdisplay-Light")}
+@font-face{font-family:TD;font-weight:400;src:local("Thmanyah Serif Display Regular"),local("thmanyah serif display Regular"),local("ThmanyahSerifDisplay-Regular"),local("thmanyahserifdisplay-Regular")}
+@font-face{font-family:TD;font-weight:500;src:local("Thmanyah Serif Display Medium"),local("thmanyah serif display Medium"),local("ThmanyahSerifDisplay-Medium"),local("thmanyahserifdisplay-Medium")}
 @font-face{font-family:TD;font-weight:700;src:local("Thmanyah Serif Display Bold"),local("thmanyah serif display Bold"),local("ThmanyahSerifDisplay-Bold"),local("thmanyahserifdisplay-Bold")}
+@font-face{font-family:TD;font-weight:900;src:local("Thmanyah Serif Display Black"),local("thmanyah serif display Black"),local("ThmanyahSerifDisplay-Black"),local("thmanyahserifdisplay-Black")}
+@font-face{font-family:TX;font-weight:300;src:local("Thmanyah Serif Text Light"),local("thmanyah serif text Light"),local("ThmanyahSerifText-Light"),local("thmanyahseriftext-Light")}
+@font-face{font-family:TX;font-weight:400;src:local("Thmanyah Serif Text Regular"),local("thmanyah serif text Regular"),local("ThmanyahSerifText-Regular"),local("thmanyahseriftext-Regular")}
+@font-face{font-family:TX;font-weight:500;src:local("Thmanyah Serif Text Medium"),local("thmanyah serif text Medium"),local("ThmanyahSerifText-Medium"),local("thmanyahseriftext-Medium")}
+@font-face{font-family:TX;font-weight:700;src:local("Thmanyah Serif Text Bold"),local("thmanyah serif text Bold"),local("ThmanyahSerifText-Bold"),local("thmanyahseriftext-Bold")}
+@font-face{font-family:TX;font-weight:900;src:local("Thmanyah Serif Text Black"),local("thmanyah serif text Black"),local("ThmanyahSerifText-Black"),local("thmanyahseriftext-Black")}
 :root{--bg:#faf8f4;--card:#fff;--ink:#17150f;--mut:#6c675c;--line:#e5e0d5;--acc:#b4441c;--soft:#f3eee4}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#131210;--card:#1c1a17;--ink:#f1ede4;--mut:#a39d90;--line:#322e28;--acc:#ef8a5f;--soft:#26231e}}
 :root[data-theme=dark]{--bg:#131210;--card:#1c1a17;--ink:#f1ede4;--mut:#a39d90;--line:#322e28;--acc:#ef8a5f;--soft:#26231e}
@@ -48,7 +59,9 @@ svg{display:block;max-width:100%;margin:auto;direction:ltr}
 .cmp{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));margin-bottom:18px}
 .cmp select{width:100%;margin-top:6px}
 section+section{margin-top:28px}
-article{max-width:70ch}
+article{max-width:70ch;font-family:TX,"thmanyah serif text",TS,"IBM Plex Sans Arabic",serif;font-size:1.1rem;line-height:1.95}
+h1{font-weight:900}#fitn,.logo{font-family:TD,"thmanyah serif display",TS,"IBM Plex Sans Arabic",sans-serif}
+.logo{font-weight:900}
 footer{border-top:1px solid var(--line);padding-block:24px;color:var(--mut);font-size:.9rem}
 </style>
 </head>
